@@ -37,6 +37,8 @@ use Fisharebest\Webtrees\Module\ModuleConfigInterface;
 use Fisharebest\Webtrees\Module\ModuleConfigTrait;
 use Fisharebest\Webtrees\Module\ModuleCustomInterface;
 use Fisharebest\Webtrees\Module\ModuleCustomTrait;
+use Fisharebest\Webtrees\Module\ModuleGlobalInterface;
+use Fisharebest\Webtrees\Module\ModuleGlobalTrait;
 use Fisharebest\Webtrees\Module\ModuleListInterface;
 use Fisharebest\Webtrees\Module\ModuleListTrait;
 use Fisharebest\Webtrees\Module\ModuleTabInterface;
@@ -54,14 +56,15 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
-final class AddressMapModule extends AbstractModule implements ModuleCustomInterface, ModuleTabInterface, ModuleListInterface, ModuleConfigInterface
+final class AddressMapModule extends AbstractModule implements ModuleCustomInterface, ModuleTabInterface, ModuleListInterface, ModuleConfigInterface, ModuleGlobalInterface
 {
     use ModuleCustomTrait;
+    use ModuleGlobalTrait;
     use ModuleTabTrait;
     use ModuleConfigTrait;
     use ModuleListTrait;
 
-    public const string VERSION = '1.6.0';
+    public const string VERSION = '1.7.0';
 
     /** HTML-safe JSON for data embedded in <script>. */
     public const int JSON_FLAGS = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
@@ -72,6 +75,12 @@ final class AddressMapModule extends AbstractModule implements ModuleCustomInter
     private const int    LIST_CACHE_SECONDS = 3600;  // the list of event sites, per visitor, while the data do not change
     private const string FACT_ID_PATTERN  = '/^[A-Za-z0-9_-]{1,64}$/D';
     private const float  SAME_AS_PLACE_M  = 300.0;        // coordinates of an event this close to its place are the place's
+    private const int    AUTO_BUDGET      = 20;     // seconds of work of one automatic run (a lookup already started may finish)
+    private const int    AUTO_AGAIN       = 30;     // seconds until the next automatic run while there is work left
+    private const int    AUTO_IDLE        = 21600;  // with nothing to do, look for new addresses again after 6 hours
+    private const int    AUTO_PAUSE       = 900;    // after a service refused, or the run could not get its turn
+    private const int    AUTO_PER_HOUR    = 600;    // external requests per hour of the automatic runs
+    private const int    AUTO_MAX_TODO    = 3000;
 
     public function __construct(
         private readonly LeafletJsService $leaflet_js_service,
@@ -1054,6 +1063,8 @@ final class AddressMapModule extends AbstractModule implements ModuleCustomInter
             'aliases'        => $tree instanceof Tree ? DB::table(Geocoder::TABLE_ALIAS)->where('tree_id', '=', $tree->id())->orderBy('place')->orderBy('old_name')->get() : new Collection(),
             'cache_count'    => $tree instanceof Tree ? DB::table(Geocoder::TABLE_CACHE)->where('tree_id', '=', $tree->id())->count() : 0,
             'contact'        => $this->contact(),
+            'auto'           => $this->autoEnabled(),
+            'auto_state'     => AutoState::read(),
             'module'         => $this->name(),
             'url_admin'      => $this->adminUrl($tree),
             'url_alias'      => route('module', ['module' => $this->name(), 'action' => 'AdminAlias', 'tree_name' => $tree?->name()]),
@@ -1104,6 +1115,8 @@ final class AddressMapModule extends AbstractModule implements ModuleCustomInter
             }
         }
 
+        AutoState::reset();
+
         return redirect($this->adminUrl($tree));
     }
 
@@ -1113,6 +1126,8 @@ final class AddressMapModule extends AbstractModule implements ModuleCustomInter
         $this->requireAdmin();
         $email = trim(Validator::parsedBody($request)->string('contact_email', ''));
         $this->setPreference('contact_email', filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? mb_substr($email, 0, 120) : '');
+        $this->setPreference('auto', Validator::parsedBody($request)->boolean('auto', false) ? '1' : '0');
+        AutoState::reset();
         Log::addConfigurationLog('Address map: settings saved');
 
         return redirect($this->adminUrl($this->selectedTree($request)));
@@ -1133,8 +1148,204 @@ final class AddressMapModule extends AbstractModule implements ModuleCustomInter
             }
             $deleted = $query->delete();
             Log::addConfigurationLog('Address map: ' . $deleted . ' saved locations forgotten', $tree);
+            AutoState::reset();
         }
 
         return redirect($this->adminUrl($tree));
+    }
+
+    // ---------------------------------------------------------------- automatic lookups
+
+    /**
+     * Everything is located and illustrated without anybody pressing a button: while a run is due, every page asks
+     * the server (in the background, after the page has loaded) to do a few seconds of work. One run at a time, the
+     * same pace and pauses as the lookups by hand, and a limit per hour. Nothing is shown to the visitor.
+     */
+    private function autoEnabled(): bool
+    {
+        return $this->getPreference('auto', '1') === '1';
+    }
+
+    public function bodyContent(): string
+    {
+        try {
+            if (!$this->ready || !$this->autoEnabled() || !AutoState::due()) {
+                return '';
+            }
+            $url = route('module', ['module' => $this->name(), 'action' => 'Work']);
+        } catch (Throwable) {
+            return '';
+        }
+
+        return '<script>setTimeout(function () { try { fetch(' . json_encode($url, self::JSON_FLAGS) . ', {credentials: "same-origin", keepalive: true}).catch(function () {}); } catch (e) {} }, 2000);</script>';
+    }
+
+    /** A few seconds of automatic work, if due. Anybody may ask: what it does does not depend on who asks. */
+    public function getWorkAction(ServerRequestInterface $request): ResponseInterface
+    {
+        if ($this->ready && $this->autoEnabled() && AutoState::due()) {
+            try {
+                $this->work();
+            } catch (Throwable $ex) {
+                Log::addErrorLog('Address map: automatic lookups: ' . $ex->getMessage());
+            }
+        }
+
+        return response('', 204);
+    }
+
+    private function work(): void
+    {
+        $lock = AutoState::lock();
+        if ($lock === null) {
+            return;
+        }
+        try {
+            $state = AutoState::read();
+            if ($state['next'] > time()) {
+                return;
+            }
+            ignore_user_abort(true);
+            if (function_exists('set_time_limit')) {
+                @set_time_limit(self::AUTO_BUDGET + 60);
+            }
+            // Nobody else starts while this run works, even if it dies half way.
+            $state['next'] = time() + self::AUTO_PAUSE;
+            AutoState::write($state);
+
+            $deadline = microtime(true) + self::AUTO_BUDGET;
+            if ($state['todo'] === []) {
+                $state['todo']  = $this->autoTodo();
+                $state['built'] = time();
+            }
+            $state['stopped'] = '';
+
+            $quota = static function () use (&$state): bool {
+                $hour = intdiv(time(), 3600);
+                if ($state['hour'] !== $hour) {
+                    $state['hour'] = $hour;
+                    $state['n']    = 0;
+                }
+                if ($state['n'] >= self::AUTO_PER_HOUR) {
+                    return false;
+                }
+                $state['n']++;
+
+                return true;
+            };
+
+            $pause = false;
+            while ($state['todo'] !== [] && microtime(true) < $deadline) {
+                $item = $state['todo'][0];
+                try {
+                    $located = $this->autoItem($item, $quota);
+                } catch (BusyException) {
+                    break;   // somebody is locating by hand: next time
+                } catch (UnavailableException $ex) {
+                    $state['stopped'] = $ex->reason;
+                    $pause            = true;
+                    break;
+                }
+                array_shift($state['todo']);
+                $state['located']  += $located[0];
+                $state['pictures'] += $located[1];
+            }
+
+            $state['last'] = time();
+            $state['next'] = time() + ($pause ? self::AUTO_PAUSE : ($state['todo'] === [] ? self::AUTO_IDLE : self::AUTO_AGAIN));
+            AutoState::write($state);
+        } finally {
+            AutoState::unlock($lock);
+        }
+    }
+
+    /**
+     * Locate one address (if not saved yet) and look up the picture of its site (if needed).
+     *
+     * @param array{t:int,a:string,p:string,y:int} $item
+     *
+     * @return array{0:int,1:int} located (0/1), picture looked up (0/1)
+     *
+     * @throws BusyException|UnavailableException
+     */
+    private function autoItem(array $item, callable $quota): array
+    {
+        $before  = Geocoder::locate($item['t'], $item['a'], $item['p'], $item['y'], false);
+        $located = 0;
+        if ($before === null || ($before['provisional'] ?? false)) {
+            $before  = Geocoder::locate($item['t'], $item['a'], $item['p'], $item['y'], true, false, $this->contact(), false, $quota);
+            $located = 1;
+        }
+
+        [$rewritten] = Geocoder::applyAliases($item['t'], $item['a'], $item['p'], $item['y']);
+        $key         = Wiki::siteKey($rewritten, $item['p']);
+        $kind        = Geocoder::kind($rewritten);
+        $point       = $this->exactPoint($before, $item['p']);
+        if (!Wiki::pending($item['t'], $key, $kind, $point !== null)) {
+            return [$located, 0];
+        }
+        try {
+            Wiki::enrich($item['t'], $key, $rewritten, $item['p'], $kind, $point, $quota);
+        } catch (UnavailableException $ex) {
+            if ($ex->reason === UnavailableException::REASON_SERVICE) {
+                return [$located, 0];   // Wikimedia paused: the picture is looked up again in the next round
+            }
+            throw $ex;
+        }
+
+        return [$located, 1];
+    }
+
+    /**
+     * What is still to do in all trees: addresses without a saved location, and sites without a picture lookup.
+     * Only approved data (pending changes wait for their moderator); every fact, whatever its privacy, because
+     * nothing of it is shown here.
+     *
+     * @return list<array{t:int,a:string,p:string,y:int}>
+     */
+    private function autoTodo(): array
+    {
+        $todo = [];
+        $seen = [];
+        // All imported trees, also the private ones: TreeService only gives those that the visitor may see.
+        $trees = DB::table('gedcom')->where('gedcom_id', '>', 0)->where('imported', '=', 1)->get()->map(Tree::fromDB(...));
+        foreach ($trees as $tree) {
+            Geocoder::preload($tree->id());
+            Wiki::preload($tree->id());
+            foreach ($this->recordsWithAddress($tree) as $record) {
+                foreach ($record->facts([], false, Auth::PRIV_HIDE) as $fact) {
+                    if ($fact->isPendingAddition() || $fact->isPendingDeletion()) {
+                        continue;
+                    }
+                    $address = $this->address($fact);
+                    if (!Geocoder::isSearchable($address)) {
+                        continue;
+                    }
+                    $place  = $fact->place()->gedcomName();
+                    $year   = $this->year($fact);
+                    $result = $this->locateFact($fact, false);
+                    $todo_location = $result === null || ($result['provisional'] ?? false);
+
+                    [$rewritten] = Geocoder::applyAliases($tree->id(), $address, $place, $year);
+                    $key         = Wiki::siteKey($rewritten, $place);
+                    $todo_wiki   = !$todo_location && Wiki::pending($tree->id(), $key, Geocoder::kind($rewritten), $this->exactPoint($result, $place) !== null);
+                    if (!$todo_location && !$todo_wiki) {
+                        continue;
+                    }
+                    // One entry per location to find, and per site whose picture is missing.
+                    $id = $tree->id() . '|' . ($todo_location ? Geocoder::normalize($rewritten) . '|' . Geocoder::normalize($place) . '|' . $year : $key);
+                    if (isset($seen[$id])) {
+                        continue;
+                    }
+                    $seen[$id] = true;
+                    $todo[]    = ['t' => $tree->id(), 'a' => $address, 'p' => $place, 'y' => $year];
+                    if (count($todo) >= self::AUTO_MAX_TODO) {
+                        return $todo;
+                    }
+                }
+            }
+        }
+
+        return $todo;
     }
 }

@@ -20,6 +20,8 @@ use LopezRocchi\Webtrees\AddressMap\AddressMapModule;
  * @var \Illuminate\Support\Collection          $aliases
  * @var int                                     $cache_count
  * @var string                                  $contact
+ * @var bool                                    $auto
+ * @var array<string,mixed>                     $auto_state
  * @var string                                  $module
  * @var string                                  $url_admin
  * @var string                                  $url_alias
@@ -213,6 +215,32 @@ $js_texts = [
     <label class="form-label" for="am-contact"><?= I18N::translate('Contact email for the geocoding services (optional)') ?></label>
     <input id="am-contact" type="email" name="contact_email" maxlength="120" value="<?= e($contact) ?>" class="form-control">
     <div class="form-text"><?= I18N::translate('Nominatim asks heavy users for a way to contact them. It is sent with each lookup.') ?></div>
+  </div>
+  <div class="col-12">
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" name="auto" value="1" id="am-auto" <?= $auto ? 'checked' : '' ?>>
+      <label class="form-check-label" for="am-auto"><?= I18N::translate('Locate the addresses and look up the pictures automatically') ?></label>
+    </div>
+    <div class="form-text">
+      <?= I18N::translate('A few seconds at a time, in the background, while people visit the website: nobody has to press a button. Only the address and the place are sent to the services.') ?>
+      <?php if ($auto) : ?>
+        <br>
+        <?php if ($auto_state['todo'] !== []) : ?>
+          <?= I18N::plural('%s address or site still to do.', '%s addresses or sites still to do.', count($auto_state['todo']), I18N::number(count($auto_state['todo']))) ?>
+        <?php elseif ($auto_state['built'] > 0) : ?>
+          <?= I18N::translate('Nothing left to do.') ?>
+        <?php else : ?>
+          <?= I18N::translate('It will start with the next visit.') ?>
+        <?php endif ?>
+        <?php if ($auto_state['last'] > 0) : ?>
+          <?= I18N::translate('Last run: %s.', e(date('Y-m-d H:i', $auto_state['last']))) ?>
+          <?= I18N::translate('Located: %1$s; pictures looked up: %2$s.', I18N::number($auto_state['located']), I18N::number($auto_state['pictures'])) ?>
+        <?php endif ?>
+        <?php if ($auto_state['stopped'] !== '') : ?>
+          <?= I18N::translate('Paused for a while: a service did not answer or the hourly limit was reached.') ?>
+        <?php endif ?>
+      <?php endif ?>
+    </div>
   </div>
   <div class="col-auto"><button type="submit" class="btn btn-primary"><?= I18N::translate('save') ?></button></div>
 </form>

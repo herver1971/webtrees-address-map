@@ -393,3 +393,29 @@ msgid "%s event with this address"
 msgid_plural "%s events with this address"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Locate the addresses and look up the pictures automatically"
+msgstr ""
+
+msgid "Nothing left to do."
+msgstr ""
+
+msgid "It will start with the next visit."
+msgstr ""
+
+msgid "Last run: %s."
+msgstr ""
+
+msgid "Located: %1$s; pictures looked up: %2$s."
+msgstr ""
+
+msgid "Paused for a while: a service did not answer or the hourly limit was reached."
+msgstr ""
+
+msgid "A few seconds at a time, in the background, while people visit the website: nobody has to press a button. Only the address and the place are sent to the services."
+msgstr ""
+
+msgid "%s address or site still to do."
+msgid_plural "%s addresses or sites still to do."
+msgstr[0] ""
+msgstr[1] ""

@@ -853,7 +853,7 @@ final class Geocoder
      * Folder for the lock and state files: the webtrees data folder (Control panel → Website preferences), never
      * a shared /tmp.
      */
-    private static function dataFolder(): string
+    public static function dataFolder(): string
     {
         $folder = Registry::filesystem()->dataName();
 

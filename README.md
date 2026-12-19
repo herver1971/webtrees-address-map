@@ -18,6 +18,10 @@ baptism, a marriage, a burial, a residence…) on a map, located with **historic
 - **Addresses to review** in the control panel: the locations that are only approximate (street, area or the point of
   the place) or not located, with a map. Drag a marker to correct it, or mark it as checked when that is as precise
   as it gets.
+- **Works by itself:** after installing, the addresses are located and the pictures looked up automatically, a few
+  seconds at a time in the background while people visit the website (one run at a time, at Nominatim's pace of one
+  request per second, at most 600 requests an hour). Nobody has to press a button. It can be turned off in the
+  control panel, which also shows how much is left.
 - Control panel page: status of all addresses, a button to locate the pending ones, **street aliases**
   (old name → new name, by place and years), an optional contact e-mail for Nominatim, and a button to empty the cache.
 - A list **Event sites** (in the *Lists* menu): churches, cemeteries, hospitals and houses where several events
@@ -59,8 +63,10 @@ is looked up only once. Text written as "(now …)" / "(hoy …)" and coordinate
   server's IP address, a User-Agent with the site's host name, the visitor's language and, if configured, the
   contact e-mail. Map tiles are requested by the visitor's browser with the site's origin as referrer (OpenStreetMap
   requires one), never the page URL.
-- **Who triggers lookups:** only editors of the tree, and only when the tab is not restricted to a higher access
-  level. Pending changes of editors whose changes are moderated are shown to them, but never looked up nor saved. Visitors see what is already cached. Only events of individuals and families are located (never the address
+- **Who triggers lookups:** the automatic runs (see *Works by itself*; they only look up what is missing, with the
+  same pace, pauses and an hourly limit, and return nothing to whoever asks for them), and editors of the tree when
+  they open the tab, only when the tab is not restricted to a higher access level. The automatic runs see every
+  approved event, private ones included, because they show nothing: only the address and place are sent. Pending changes of editors whose changes are moderated are shown to them, but never looked up nor saved. Visitors see what is already cached. Only events of individuals and families are located (never the address
   of a submitter or a repository).
 - **Corrections by hand** change what everybody sees at once, without webtrees' moderation, so only moderators (or
   editors whose changes are accepted automatically) can save them or override them with "search again". Corrections,
@@ -115,13 +121,13 @@ is looked up only once. Text written as "(now …)" / "(hoy …)" and coordinate
 2. Unzip it into `modules_v4/`, so that the files end up in `modules_v4/address-map/`.
 3. Enable it in Control panel → Modules (tab *Address map*, list *Event sites*). The tables are created on the first
    request.
-4. Optional: in the module's page of the control panel, add street aliases and a contact e-mail, and locate the
-   pending addresses.
+4. That is all: the addresses are located and the pictures looked up by themselves over the next visits. Optional:
+   in the module's page of the control panel, add street aliases and a contact e-mail.
 
 To update, replace the folder with the new version. The control panel tells administrators when there is a new one.
 
 To uninstall: delete the folder and, if you wish, the tables `<prefix>address_map_cache`, `<prefix>address_map_alias`, `<prefix>address_map_wiki_link` and `<prefix>address_map_wiki`,
-the module's rows in `<prefix>module_setting`, the rows `address-map-requests` in `<prefix>user_setting`, and the files `address-map.lock` and `address-map.state` in the data folder.
+the module's rows in `<prefix>module_setting`, the rows `address-map-requests` in `<prefix>user_setting`, and the files `address-map.lock`, `address-map.state`, `address-map.auto` and `address-map.work.lock` in the data folder.
 
 ## Translations
 Messages are in `resources/lang/<language>.po` (for example `fr.po`, `pt-BR.po`); the template is

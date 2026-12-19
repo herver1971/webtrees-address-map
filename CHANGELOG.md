@@ -2,6 +2,15 @@
 
 All notable changes to this module. Versions follow [semantic versioning](https://semver.org).
 
+## [1.7.0] — 2026-12-19
+### Added
+- **Automatic lookups:** after installing (or updating), the module locates the addresses and looks up the pictures
+  by itself, a few seconds at a time in the background while people visit the website. Before, a new installation
+  stayed with every site at the point of its town and without pictures until an editor opened each tab or an
+  administrator pressed the button page by page. One run at a time, at the same pace as before, at most 600 external
+  requests an hour, paused when a service refuses. A setting in the control panel turns it off and shows how much
+  is left.
+
 ## [1.6.0] — 2026-12-19
 ### Added
 - Events without an address whose note names a church, cemetery or hospital ("Parroquia Nuestra Señora de la Salud")
