@@ -1,0 +1,476 @@
+<?php
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\Http\RequestHandlers\ControlPanel;
+use Fisharebest\Webtrees\Http\RequestHandlers\ModulesAllPage;
+use Fisharebest\Webtrees\I18N;
+use LopezRocchi\Webtrees\AddressMap\AddressMapModule;
+
+/**
+ * @var string                                  $title
+ * @var \Fisharebest\Webtrees\Tree|null         $tree
+ * @var \Illuminate\Support\Collection          $trees
+ * @var array<array<string,mixed>>              $items
+ * @var int                                     $total
+ * @var int                                     $page
+ * @var int                                     $pages
+ * @var list<object>                            $counts
+ * @var int                                     $blocked_until
+ * @var \Illuminate\Support\Collection          $aliases
+ * @var int                                     $cache_count
+ * @var string                                  $contact
+ * @var string                                  $module
+ * @var string                                  $url_admin
+ * @var string                                  $url_alias
+ * @var string                                  $url_settings
+ * @var string                                  $url_clear
+ * @var string                                  $url_locate
+ * @var string                                  $url_wiki
+ * @var int                                     $wiki_blocked
+ * @var array<array<string,string>>             $wiki_pending
+ * @var string                                  $url_correct
+ * @var bool                                    $review
+ * @var int                                     $review_count
+ * @var int                                     $review_max
+ * @var object                                  $leaflet_config
+ */
+
+$labels = [
+    'manual' => I18N::translate('corrected by hand'),
+    'fact'   => I18N::translate('coordinates of the event'),
+    'coord'  => I18N::translate('coordinates in the address'),
+    'ohm'    => 'OpenHistoricalMap',
+    'osm'    => 'OpenStreetMap',
+    'place'  => I18N::translate('approximate (the place)'),
+    'none'   => I18N::translate('not located'),
+    'exact'  => I18N::translate('exact'),
+    'street' => I18N::translate('street only'),
+    'area'   => I18N::translate('the area'),
+];
+$describe = static function (array|null $r) use ($labels): string {
+    if ($r === null || $r['provisional']) {
+        return I18N::translate('pending');
+    }
+    if ($r['source'] === 'manual' && $r['accuracy'] !== 'exact') {
+        return I18N::translate('approximate, checked by hand');
+    }
+    $t = $labels[$r['source']] ?? $r['source'];
+    if (in_array($r['source'], ['osm', 'ohm'], true)) {
+        $t .= ' · ' . ($labels[$r['accuracy']] ?? $r['accuracy']);
+    }
+
+    return $t;
+};
+
+$pending = array_values(array_filter($items, static fn (array $i): bool => $i['address'] !== '' && ($i['result'] === null || $i['result']['provisional'])));
+$badges  = [];
+foreach ($counts as $c) {
+    $k          = $describe(['source' => $c->source, 'accuracy' => $c->accuracy, 'provisional' => false]);
+    $badges[$k] = ($badges[$k] ?? 0) + (int) $c->n;
+}
+ksort($badges);
+$page_url   = static fn (int $p): string => route('module', ['module' => $module, 'action' => 'Admin', 'tree_name' => $tree?->name(), 'page' => $p]);
+$review_url = route('module', ['module' => $module, 'action' => 'Admin', 'tree_name' => $tree?->name(), 'review' => 1]);
+
+$js_texts = [
+    'progress' => I18N::translate('%s of %s', '%s', '%s'),
+    'errors'   => I18N::translate('errors: %s', '%s'),
+    'done'     => I18N::translate('Finished. Reload the page to see the summary.'),
+    'busy'     => I18N::translate('Busy. Trying again…'),
+    'stopped'  => I18N::translate('Stopped: %s', '%s'),
+    'saved'    => I18N::translate('corrected by hand'),
+    'checked'  => I18N::translate('approximate, checked by hand'),
+    'drag'     => I18N::translate('Drag the marker to the right spot.'),
+    'not_saved' => I18N::translate('The correction could not be saved: %s', '%s'),
+];
+
+?>
+<?= view('components/breadcrumbs', ['links' => [route(ControlPanel::class) => I18N::translate('Control panel'), route(ModulesAllPage::class) => I18N::translate('Modules'), $title]]) ?>
+
+<h1><?= e($title) ?></h1>
+
+<p>
+  <?= I18N::translate('Addresses are located with, in this order: the coordinates of the event, corrections by hand, the street aliases below, OpenHistoricalMap for events before 1970 (it knows when each object existed), and OpenStreetMap (which also knows many old names). If nothing matches, the point of the place is used.') ?>
+  <?= I18N::translate('Only the first line of the address (or, for events without an address, the first line of a note that names a church, cemetery or hospital) and the place name are sent to these services, with the address of this site, never names or dates. Whatever is written there is sent as it is.') ?>
+</p>
+
+<?php if ($trees->count() > 1) : ?>
+  <p class="mb-3">
+    <label class="form-label" for="address-map-tree"><?= I18N::translate('Family tree') ?></label>
+    <select id="address-map-tree" class="form-select w-auto d-inline" onchange="window.location.href = this.value">
+      <?php foreach ($trees as $name => $t) : ?>
+        <option value="<?= e(route('module', ['module' => $module, 'action' => 'Admin', 'tree_name' => $name])) ?>" <?= $tree !== null && $tree->name() === $name ? 'selected' : '' ?>><?= e($t->title()) ?></option>
+      <?php endforeach ?>
+    </select>
+  </p>
+<?php endif ?>
+
+<?php if ($tree === null) : ?>
+  <p><?= I18N::translate('There are no family trees.') ?></p>
+<?php else : ?>
+
+<h2 class="h4 mt-4"><?= I18N::translate('Status') ?></h2>
+<p>
+  <?= I18N::plural('%s address in this tree.', '%s addresses in this tree.', $total, I18N::number($total)) ?>
+  <?= I18N::plural('%s saved location.', '%s saved locations.', $cache_count, I18N::number($cache_count)) ?>
+  <?php foreach ($badges as $k => $n) : ?>
+    <span class="badge bg-secondary me-1"><?= e($k) ?>: <?= I18N::number($n) ?></span>
+  <?php endforeach ?>
+</p>
+<p>
+  <?php if ($review) : ?>
+    <a class="btn btn-sm btn-outline-secondary" href="<?= e($page_url(1)) ?>"><?= I18N::translate('All addresses') ?></a>
+  <?php elseif ($review_count > 0) : ?>
+    <a class="btn btn-sm btn-warning" href="<?= e($review_url) ?>#address-map-review"><?= I18N::translate('To review: %s', I18N::number($review_count)) ?></a>
+  <?php else : ?>
+    <span class="small text-muted"><?= I18N::translate('Nothing to review.') ?></span>
+  <?php endif ?>
+</p>
+<?php if ($blocked_until > time()) : ?>
+  <div class="alert alert-warning">
+    <?= I18N::translate('The geocoding service did not answer or refused a request. Lookups are paused until %s. See the error log.', e(date('H:i', $blocked_until))) ?>
+  </div>
+<?php endif ?>
+<?php if ($pending !== []) : ?>
+  <p>
+    <button type="button" class="btn btn-primary" id="address-map-locate-all">
+      <?= I18N::plural('Locate the %s pending address of this page', 'Locate the %s pending addresses of this page', count($pending), I18N::number(count($pending))) ?>
+    </button>
+    <span id="address-map-progress" class="ms-2" aria-live="polite"></span>
+  </p>
+<?php endif ?>
+
+<h2 class="h4 mt-4"><?= I18N::translate('Pictures and Wikipedia') ?></h2>
+<p class="small">
+  <?= I18N::translate('Churches, cemeteries and hospitals located exactly are looked up in Wikidata: the item OpenStreetMap names, or one nearby of the same kind with a similar name. If there is none, a geotagged picture of Wikimedia Commons taken nearby whose title mentions the site. The picture (from Wikimedia Commons, with author and licence), description and Wikipedia article are saved and shown in the list of event sites and in the tab. Pictures are loaded by the visitor’s browser from Wikimedia’s servers.') ?>
+  <?= I18N::translate('In the list of event sites, administrators can choose another item or remove it.') ?>
+</p>
+<?php if ($wiki_blocked > time()) : ?>
+  <div class="alert alert-warning">
+    <?= I18N::translate('Wikimedia did not answer or refused a request. Lookups of pictures are paused until %s. See the error log.', e(date('H:i', $wiki_blocked))) ?>
+  </div>
+<?php endif ?>
+<?php if ($wiki_pending !== []) : ?>
+  <p>
+    <button type="button" class="btn btn-primary" id="address-map-wiki-all">
+      <?= I18N::plural('Look up pictures of %s site', 'Look up pictures of %s sites', count($wiki_pending), I18N::number(count($wiki_pending))) ?>
+    </button>
+    <span id="address-map-wiki-progress" class="ms-2" aria-live="polite"></span>
+  </p>
+<?php else : ?>
+  <p class="small text-muted"><?= I18N::translate('Nothing pending.') ?></p>
+<?php endif ?>
+
+<h2 class="h4 mt-4"><?= I18N::translate('Street aliases') ?></h2>
+<p class="small">
+  <?= I18N::translate('Notes of the aliases are shown to visitors, next to the addresses where they apply.') ?>
+  <?= I18N::translate('For streets that changed name: if an event at the given place, between those years, has the old name, the new name is searched. The place is a part of the place of the event (for example “Buenos Aires”); empty means everywhere. The years are optional.') ?>
+</p>
+<table class="table table-sm table-bordered w-auto">
+  <thead>
+    <tr>
+      <th><?= I18N::translate('Place') ?></th>
+      <th><?= I18N::translate('Old name') ?></th>
+      <th><?= I18N::translate('New name') ?></th>
+      <th><?= I18N::translate('From') ?></th>
+      <th><?= I18N::translate('To') ?></th>
+      <th><?= I18N::translate('Note') ?></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+  <?php foreach ($aliases as $a) : ?>
+    <tr>
+      <td><?= e($a->place) ?></td><td><?= e($a->old_name) ?></td><td><?= e($a->new_name) ?></td>
+      <td><?= e((string) $a->from_year) ?></td><td><?= e((string) $a->to_year) ?></td><td><?= e($a->note) ?></td>
+      <td>
+        <form method="post" action="<?= e($url_alias) ?>" class="d-inline">
+          <?= csrf_field() ?>
+          <input type="hidden" name="delete" value="<?= (int) $a->id ?>">
+          <button type="submit" class="btn btn-sm btn-outline-danger"><?= I18N::translate('Delete') ?></button>
+        </form>
+      </td>
+    </tr>
+  <?php endforeach ?>
+  </tbody>
+</table>
+<form method="post" action="<?= e($url_alias) ?>" class="row g-2 align-items-end mb-4">
+  <?= csrf_field() ?>
+  <div class="col-auto"><label class="form-label small" for="am-place"><?= I18N::translate('Place') ?></label><input id="am-place" name="place" maxlength="120" class="form-control form-control-sm"></div>
+  <div class="col-auto"><label class="form-label small" for="am-old"><?= I18N::translate('Old name') ?></label><input id="am-old" name="old_name" maxlength="120" minlength="2" required class="form-control form-control-sm"></div>
+  <div class="col-auto"><label class="form-label small" for="am-new"><?= I18N::translate('New name') ?></label><input id="am-new" name="new_name" maxlength="120" required class="form-control form-control-sm"></div>
+  <div class="col-auto"><label class="form-label small" for="am-from"><?= I18N::translate('From') ?></label><input id="am-from" name="from_year" pattern="\d{1,4}" size="5" inputmode="numeric" class="form-control form-control-sm"></div>
+  <div class="col-auto"><label class="form-label small" for="am-to"><?= I18N::translate('To') ?></label><input id="am-to" name="to_year" pattern="\d{1,4}" size="5" inputmode="numeric" class="form-control form-control-sm"></div>
+  <div class="col-auto"><label class="form-label small" for="am-note"><?= I18N::translate('Note') ?></label><input id="am-note" name="note" maxlength="255" class="form-control form-control-sm"></div>
+  <div class="col-auto"><button type="submit" class="btn btn-sm btn-primary"><?= I18N::translate('Add') ?></button></div>
+</form>
+
+<h2 class="h4 mt-4"><?= I18N::translate('Settings') ?></h2>
+<form method="post" action="<?= e($url_settings) ?>" class="row g-2 align-items-end mb-3">
+  <?= csrf_field() ?>
+  <div class="col-auto">
+    <label class="form-label" for="am-contact"><?= I18N::translate('Contact email for the geocoding services (optional)') ?></label>
+    <input id="am-contact" type="email" name="contact_email" maxlength="120" value="<?= e($contact) ?>" class="form-control">
+    <div class="form-text"><?= I18N::translate('Nominatim asks heavy users for a way to contact them. It is sent with each lookup.') ?></div>
+  </div>
+  <div class="col-auto"><button type="submit" class="btn btn-primary"><?= I18N::translate('save') ?></button></div>
+</form>
+
+<form method="post" action="<?= e($url_clear) ?>" class="mb-4">
+  <?= csrf_field() ?>
+  <button type="submit" class="btn btn-sm btn-outline-secondary"><?= I18N::translate('Forget automatic locations') ?></button>
+  <label class="ms-2 small"><input type="checkbox" name="all" value="1"> <?= I18N::translate('also corrections by hand') ?></label>
+</form>
+
+<?php if ($review) : ?>
+<h2 class="h4 mt-4" id="address-map-review"><?= I18N::translate('Addresses to review') ?></h2>
+<p class="small">
+  <?= I18N::translate('Located only on the street, in the area or at the point of the place, or not located. Drag the marker to the right spot (it is saved as an exact correction by hand), or, if that is as precise as it gets, mark it as checked (it stays approximate: it is not used to group sites or to look up pictures). Either way it leaves this list and no new search replaces it. A correction applies to every event with the same address.') ?>
+  <?php if ($review_count > $review_max) : ?><?= I18N::translate('Only the first %s are shown.', I18N::number($review_max)) ?><?php endif ?>
+</p>
+<?php if ($items === []) : ?>
+  <p class="text-muted"><?= I18N::translate('Nothing to review.') ?></p>
+<?php else : ?>
+<div id="address-map-review-map" class="mb-3" style="height: 420px"></div>
+<table class="table table-sm small" id="address-map-review-table">
+  <thead>
+    <tr>
+      <th><?= I18N::translate('Record') ?></th>
+      <th><?= I18N::translate('Event') ?></th>
+      <th><?= I18N::translate('Year') ?></th>
+      <th><?= I18N::translate('Address') ?></th>
+      <th><?= I18N::translate('Place') ?></th>
+      <th><?= I18N::translate('Result') ?></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+  <?php foreach ($items as $i) : ?>
+    <?php $r = $i['result']; ?>
+    <tr data-id="<?= e($i['id']) ?>" style="cursor: pointer">
+      <td>
+        <a href="<?= e($i['url']) ?>"><?= e($i['name']) ?></a>
+        <?php if ($i['events'] > 1) : ?><br><small class="text-muted"><?= I18N::plural('%s event with this address', '%s events with this address', $i['events'], I18N::number($i['events'])) ?></small><?php endif ?>
+      </td>
+      <td><?= e($i['label']) ?></td>
+      <td><?= $i['year'] > 0 ? (int) $i['year'] : '' ?></td>
+      <td><?= e($i['address']) ?></td>
+      <td><?= e($i['place']) ?></td>
+      <td class="address-map-result">
+        <?= e($describe($r)) ?>
+        <?php if ($r !== null && $r['details'] !== '') : ?><br><small class="text-muted"><?= e($r['details']) ?></small><?php endif ?>
+        <div class="address-map-msg text-danger"></div>
+      </td>
+      <td class="text-nowrap">
+        <?php if ($r !== null && $r['latitude'] !== null) : ?>
+          <button type="button" class="btn btn-sm btn-outline-success address-map-ok"><?= I18N::translate('It is right') ?></button>
+        <?php else : ?>
+          <button type="button" class="btn btn-sm btn-outline-primary address-map-put"><?= I18N::translate('Put on the map') ?></button>
+        <?php endif ?>
+      </td>
+    </tr>
+  <?php endforeach ?>
+  </tbody>
+</table>
+<?php endif ?>
+<?php else : ?>
+<h2 class="h4 mt-4"><?= I18N::translate('Addresses') ?></h2>
+<?php
+$pager = '';
+if ($pages > 1) {
+    $pager = '<nav><ul class="pagination pagination-sm">';
+    for ($p = 1; $p <= $pages; $p++) {
+        if ($p === 1 || $p === $pages || abs($p - $page) <= 3) {
+            $pager .= '<li class="page-item' . ($p === $page ? ' active' : '') . '"><a class="page-link" href="' . e($page_url($p)) . '">' . I18N::number($p) . '</a></li>';
+        } elseif (abs($p - $page) === 4) {
+            $pager .= '<li class="page-item disabled"><span class="page-link">…</span></li>';
+        }
+    }
+    $pager .= '</ul></nav>';
+}
+?>
+<?= $pager ?>
+<table class="table table-sm table-striped small">
+  <thead>
+    <tr>
+      <th><?= I18N::translate('Record') ?></th>
+      <th><?= I18N::translate('Event') ?></th>
+      <th><?= I18N::translate('Year') ?></th>
+      <th><?= I18N::translate('Address') ?></th>
+      <th><?= I18N::translate('Place') ?></th>
+      <th><?= I18N::translate('Result') ?></th>
+    </tr>
+  </thead>
+  <tbody>
+  <?php foreach ($items as $i) : ?>
+    <?php $r = $i['result']; ?>
+    <tr data-id="<?= e($i['id']) ?>">
+      <td><a href="<?= e($i['url']) ?>"><?= e($i['name']) ?></a></td>
+      <td><?= e($i['label']) ?></td>
+      <td><?= $i['year'] > 0 ? (int) $i['year'] : '' ?></td>
+      <td><?= e($i['address'] !== '' ? $i['address'] : $i['note']) ?></td>
+      <td><?= e($i['place']) ?></td>
+      <td class="address-map-result">
+        <?= e($describe($r)) ?><?= $r !== null && $r['validity'] !== '' ? ' · ' . e($r['validity']) : '' ?>
+        <?php if ($r !== null && $r['aliases'] !== []) : ?><br><small><?= e(implode('; ', $r['aliases'])) ?></small><?php endif ?>
+        <?php if ($r !== null && $r['details'] !== '') : ?><br><small class="text-muted"><?= e($r['details']) ?></small><?php endif ?>
+      </td>
+    </tr>
+  <?php endforeach ?>
+  </tbody>
+</table>
+<?= $pager ?>
+<?php endif ?>
+
+<script>
+(function () {
+  'use strict';
+  const csrf  = <?= json_encode(csrf_token(), AddressMapModule::JSON_FLAGS) ?>;
+  const T     = <?= json_encode($js_texts, AddressMapModule::JSON_FLAGS) ?>;
+  const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+  const fmt   = (t, ...v) => { let i = 0; return t.replace(/%s/g, () => String(v[i++] ?? '')); };
+
+  batch(
+    document.getElementById('address-map-locate-all'),
+    document.getElementById('address-map-progress'),
+    <?= json_encode($url_locate, AddressMapModule::JSON_FLAGS) ?>,
+    <?= json_encode(array_map(static fn (array $i): array => ['xref' => $i['xref'], 'id' => $i['id']], $pending), AddressMapModule::JSON_FLAGS) ?>
+  );
+  batch(
+    document.getElementById('address-map-wiki-all'),
+    document.getElementById('address-map-wiki-progress'),
+    <?= json_encode($url_wiki, AddressMapModule::JSON_FLAGS) ?>,
+    <?= json_encode(array_map(static fn (array $i): array => ['xref' => $i['xref'], 'id' => $i['fact_id']], $wiki_pending), AddressMapModule::JSON_FLAGS) ?>
+  );
+
+  // webtrees.js and Leaflet are loaded at the end of the page.
+  document.addEventListener('DOMContentLoaded', () => review(
+    document.getElementById('address-map-review-map'),
+    <?= json_encode($leaflet_config, AddressMapModule::JSON_FLAGS) ?>,
+    <?= json_encode($url_correct, AddressMapModule::JSON_FLAGS) ?>,
+    <?= json_encode($review ? array_map(static fn (array $i): array => [
+        'id' => $i['id'], 'xref' => $i['xref'], 'address' => $i['address'], 'place' => $i['place'], 'name' => $i['name'],
+        'lat' => $i['result']['latitude'] ?? null, 'lon' => $i['result']['longitude'] ?? null,
+    ], $items) : [], AddressMapModule::JSON_FLAGS) ?>
+  ));
+
+  function review(el, config, url, items) {
+    if (!el || items.length === 0) return;
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const row = id => document.querySelector('#address-map-review-table tr[data-id="' + CSS.escape(id) + '"]');
+    const icon = color => L.BeautifyIcon.icon({icon: 'map-marker-alt fas', borderColor: 'transparent', backgroundColor: color, iconShape: 'marker', textColor: 'white'});
+    const map = webtrees.buildLeafletJsMap(el.id, config, e => { e.preventDefault(); fit(); });
+    // OpenStreetMap refuses tiles without a Referer: send only the origin of the site.
+    const fixTiles = layer => {
+      if (layer instanceof L.TileLayer && layer.options.referrerPolicy !== 'strict-origin-when-cross-origin') {
+        layer.options.referrerPolicy = 'strict-origin-when-cross-origin';
+        layer.redraw();
+      }
+    };
+    map.eachLayer(fixTiles);
+    map.on('layeradd', ev => fixTiles(ev.layer));
+    const layer   = L.featureGroup().addTo(map);
+    const markers = {};
+
+    function fit() {
+      if (layer.getLayers().length) map.fitBounds(layer.getBounds(), {padding: [30, 30], maxZoom: 16});
+    }
+
+    function add(it, lat, lon) {
+      const m = L.marker([lat, lon], {draggable: true, title: it.address, icon: icon('#ef6c00')})
+        .bindPopup('<strong>' + esc(it.address) + '</strong><br>' + esc(it.place) + '<br><small>' + esc(it.name) + '</small>');
+      m.on('dragend', ev => save(it, ev.target.getLatLng()));
+      m.on('popupopen', () => select(it.id, false));
+      layer.addLayer(m);
+      markers[it.id] = m;
+      return m;
+    }
+
+    function select(id, open) {
+      document.querySelectorAll('#address-map-review-table tr.table-active').forEach(tr => tr.classList.remove('table-active'));
+      const tr = row(id);
+      if (tr) tr.classList.add('table-active');
+      if (open && markers[id]) { map.setView(markers[id].getLatLng(), Math.max(map.getZoom(), 15)); markers[id].openPopup(); }
+    }
+
+    async function save(it, ll) {
+      const tr  = row(it.id);
+      const msg = tr.querySelector('.address-map-msg');
+      msg.textContent = '';
+      let json = {};
+      const resp = await fetch(url, {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest'},
+        body: new URLSearchParams(ll ? {xref: it.xref, fact_id: it.id, lat: ll.lat.toFixed(7), lon: ll.lng.toFixed(7)} : {xref: it.xref, fact_id: it.id, confirm: '1'})
+      }).catch(() => null);
+      if (resp) { try { json = await resp.json(); } catch (e) { /* not JSON */ } }
+      if (!resp || !resp.ok || !json.result) {
+        msg.textContent = fmt(T.not_saved, json.error || (resp ? 'HTTP ' + resp.status : '—'));
+        return;
+      }
+      tr.classList.add('table-success');
+      tr.querySelector('.address-map-result').firstChild.textContent = (ll ? T.saved : T.checked) + ' ';
+      tr.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      const m = markers[it.id];
+      if (m) { m.setIcon(icon('#6a1b9a')); m.dragging.disable(); }
+    }
+
+    items.forEach(it => { if (Number.isFinite(it.lat) && Number.isFinite(it.lon)) add(it, it.lat, it.lon); });
+    fit();
+    if (!layer.getLayers().length) map.setView([0, 0], 2);
+
+    document.getElementById('address-map-review-table').addEventListener('click', ev => {
+      const tr = ev.target.closest('tr[data-id]');
+      if (!tr || ev.target.closest('a')) return;
+      const it = items.find(i => i.id === tr.dataset.id);
+      if (!it) return;
+      if (ev.target.closest('.address-map-ok')) {
+        save(it, null);   // checked: the point stays as it is, with its accuracy
+      } else if (ev.target.closest('.address-map-put')) {
+        if (!markers[it.id]) add(it, map.getCenter().lat, map.getCenter().lng);
+        ev.target.closest('.address-map-put').outerHTML = '<span class="text-muted">' + esc(T.drag) + '</span>';
+        // At the centre of what is shown now: zoom and move the map first, then drag it.
+        select(it.id, false);
+        markers[it.id].openPopup();
+      } else {
+        select(it.id, true);
+      }
+    });
+  }
+
+  function batch(button, progress, url, pending) {
+  if (!button) return;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    let done = 0, errors = 0;
+    for (const p of pending) {
+      let ok = false;
+      for (let attempt = 0; attempt < 4 && !ok; attempt++) {
+        const resp = await fetch(url, {
+          method: 'POST', credentials: 'same-origin',
+          headers: {'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest'},
+          body: new URLSearchParams({xref: p.xref, fact_id: p.id, refresh: '0'})
+        }).catch(() => null);
+        if (resp && resp.ok) { ok = true; break; }
+        let json = {};
+        if (resp) { try { json = await resp.json(); } catch (e) { /* not JSON */ } }
+        if (resp && resp.status === 429 && json.retry === true) { progress.textContent = T.busy; await sleep(3000 + 2000 * attempt); continue; }
+        if (resp && (resp.status === 429 || resp.status === 503)) {
+          // Quota used up, service paused or module not ready: stop instead of insisting.
+          progress.textContent = fmt(T.stopped, json.error || ('HTTP ' + resp.status));
+          return;
+        }
+        break;
+      }
+      if (!ok) errors++;
+      done++;
+      progress.textContent = fmt(T.progress, done, pending.length) + (errors ? ' (' + fmt(T.errors, errors) + ')' : '');
+    }
+    progress.textContent += ' — ' + T.done;
+  });
+  }
+})();
+</script>
+
+<?php endif ?>

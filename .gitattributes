@@ -1,0 +1,5 @@
+tools/ export-ignore
+.gitignore export-ignore
+.gitattributes export-ignore
+latest-version.txt export-ignore
+composer.json export-ignore

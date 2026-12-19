@@ -1,0 +1,396 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: webtrees-address-map 1.0.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "corrected by hand"
+msgstr "corregida a mano"
+
+msgid "coordinates of the event"
+msgstr "coordenadas del hecho"
+
+msgid "coordinates in the address"
+msgstr "coordenadas en la dirección"
+
+msgid "approximate (the place)"
+msgstr "aproximada (el lugar)"
+
+msgid "not located"
+msgstr "sin ubicar"
+
+msgid "exact"
+msgstr "exacta"
+
+msgid "street only"
+msgstr "solo la calle"
+
+msgid "the area"
+msgstr "la zona"
+
+msgid "pending"
+msgstr "pendiente"
+
+msgid "approximate, checked by hand"
+msgstr "aproximada, revisada a mano"
+
+msgid "%s of %s"
+msgstr "%s de %s"
+
+msgid "errors: %s"
+msgstr "errores: %s"
+
+msgid "Finished. Reload the page to see the summary."
+msgstr "Listo. Recargá la página para ver el resumen."
+
+msgid "Busy. Trying again…"
+msgstr "Ocupado. Reintentando…"
+
+msgid "Stopped: %s"
+msgstr "Detenido: %s"
+
+msgid "Drag the marker to the right spot."
+msgstr "Arrastrá el marcador hasta el lugar correcto."
+
+msgid "The correction could not be saved: %s"
+msgstr "No se pudo guardar la corrección: %s"
+
+msgid "Control panel"
+msgstr "Panel de control"
+
+msgid "Modules"
+msgstr "Módulos"
+
+msgid "Addresses are located with, in this order: the coordinates of the event, corrections by hand, the street aliases below, OpenHistoricalMap for events before 1970 (it knows when each object existed), and OpenStreetMap (which also knows many old names). If nothing matches, the point of the place is used."
+msgstr "Las direcciones se ubican con, en este orden: las coordenadas del hecho, las correcciones a mano, las equivalencias de calles de abajo, OpenHistoricalMap para hechos anteriores a 1970 (sabe desde y hasta cuándo existió cada cosa) y OpenStreetMap (que también conoce muchos nombres viejos). Si nada coincide, se usa el punto del lugar."
+
+msgid "Only the first line of the address (or, for events without an address, the first line of a note that names a church, cemetery or hospital) and the place name are sent to these services, with the address of this site, never names or dates. Whatever is written there is sent as it is."
+msgstr "Solo se envían a estos servicios la primera línea de la dirección (o, en los hechos sin dirección, la primera línea de una nota que nombre una iglesia, un cementerio o un hospital) y el nombre del lugar, junto con la dirección de este sitio; nunca nombres ni fechas. Lo que esté escrito ahí se envía tal cual."
+
+msgid "Family tree"
+msgstr "Árbol genealógico"
+
+msgid "There are no family trees."
+msgstr "No hay árboles genealógicos."
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "All addresses"
+msgstr "Todas las direcciones"
+
+msgid "To review: %s"
+msgstr "A revisar: %s"
+
+msgid "Nothing to review."
+msgstr "Nada para revisar."
+
+msgid "The geocoding service did not answer or refused a request. Lookups are paused until %s. See the error log."
+msgstr "El servicio de geocodificación no respondió o rechazó un pedido. Las búsquedas quedan en pausa hasta las %s. Ver el registro de errores."
+
+msgid "Pictures and Wikipedia"
+msgstr "Fotos y Wikipedia"
+
+msgid "Churches, cemeteries and hospitals located exactly are looked up in Wikidata: the item OpenStreetMap names, or one nearby of the same kind with a similar name. If there is none, a geotagged picture of Wikimedia Commons taken nearby whose title mentions the site. The picture (from Wikimedia Commons, with author and licence), description and Wikipedia article are saved and shown in the list of event sites and in the tab. Pictures are loaded by the visitor’s browser from Wikimedia’s servers."
+msgstr "Las iglesias, cementerios y hospitales ubicados con precisión se buscan en Wikidata: el elemento que indica OpenStreetMap, o uno cercano del mismo tipo y con nombre parecido. Si no hay, una foto de Wikimedia Commons con ubicación, sacada cerca, cuyo título mencione el lugar. La foto (de Wikimedia Commons, con autor y licencia), su descripción y su artículo de Wikipedia se guardan y se muestran en la lista de lugares de eventos y en la pestaña. Las fotos las carga el navegador del visitante desde los servidores de Wikimedia."
+
+msgid "In the list of event sites, administrators can choose another item or remove it."
+msgstr "En la lista de lugares de eventos, los administradores pueden elegir otro elemento o quitarlo."
+
+msgid "Wikimedia did not answer or refused a request. Lookups of pictures are paused until %s. See the error log."
+msgstr "Wikimedia no respondió o rechazó un pedido. La búsqueda de fotos está en pausa hasta las %s. Ver el registro de errores."
+
+msgid "Nothing pending."
+msgstr "Nada pendiente."
+
+msgid "Street aliases"
+msgstr "Equivalencias de calles"
+
+msgid "Notes of the aliases are shown to visitors, next to the addresses where they apply."
+msgstr "Las notas de las equivalencias se muestran a los visitantes, junto a las direcciones donde se aplican."
+
+msgid "For streets that changed name: if an event at the given place, between those years, has the old name, the new name is searched. The place is a part of the place of the event (for example “Buenos Aires”); empty means everywhere. The years are optional."
+msgstr "Para calles que cambiaron de nombre: si un hecho del lugar indicado, entre esos años, tiene el nombre viejo, se busca con el nombre nuevo. El lugar es una parte del lugar del hecho (por ejemplo «Buenos Aires»); vacío vale para todos. Los años son optativos."
+
+msgid "Place"
+msgstr "Lugar"
+
+msgid "Old name"
+msgstr "Nombre viejo"
+
+msgid "New name"
+msgstr "Nombre nuevo"
+
+msgid "From"
+msgstr "Desde"
+
+msgid "To"
+msgstr "Hasta"
+
+msgid "Note"
+msgstr "Nota"
+
+msgid "Delete"
+msgstr "Borrar"
+
+msgid "Add"
+msgstr "Agregar"
+
+msgid "Settings"
+msgstr "Configuración"
+
+msgid "Contact email for the geocoding services (optional)"
+msgstr "Correo de contacto para los servicios de ubicación (optativo)"
+
+msgid "Nominatim asks heavy users for a way to contact them. It is sent with each lookup."
+msgstr "Nominatim pide a quienes hacen muchas búsquedas una forma de contactarlos. Se manda con cada búsqueda."
+
+msgid "save"
+msgstr "guardar"
+
+msgid "Forget automatic locations"
+msgstr "Olvidar las ubicaciones automáticas"
+
+msgid "also corrections by hand"
+msgstr "también las correcciones a mano"
+
+msgid "Addresses to review"
+msgstr "Direcciones a revisar"
+
+msgid "Located only on the street, in the area or at the point of the place, or not located. Drag the marker to the right spot (it is saved as an exact correction by hand), or, if that is as precise as it gets, mark it as checked (it stays approximate: it is not used to group sites or to look up pictures). Either way it leaves this list and no new search replaces it. A correction applies to every event with the same address."
+msgstr "Ubicadas solo en la calle, en la zona o en el punto del lugar, o sin ubicar. Arrastrá el marcador hasta el lugar correcto (se guarda como corrección a mano exacta) o, si no se puede precisar más, marcala como revisada con «Está bien así» (queda aproximada: no se usa para agrupar sitios ni para buscar fotos). En los dos casos sale de esta lista y ninguna búsqueda nueva la reemplaza. Una corrección vale para todos los hechos con la misma dirección."
+
+msgid "Only the first %s are shown."
+msgstr "Se muestran solo las primeras %s."
+
+msgid "Record"
+msgstr "Registro"
+
+msgid "Event"
+msgstr "Hecho"
+
+msgid "Year"
+msgstr "Año"
+
+msgid "Address"
+msgstr "Dirección"
+
+msgid "Result"
+msgstr "Resultado"
+
+msgid "It is right"
+msgstr "Está bien así"
+
+msgid "Put on the map"
+msgstr "Poner en el mapa"
+
+msgid "Addresses"
+msgstr "Direcciones"
+
+msgid "Church"
+msgstr "Iglesia"
+
+msgid "Cemetery"
+msgstr "Cementerio"
+
+msgid "Hospital"
+msgstr "Hospital"
+
+msgid "House or other address"
+msgstr "Casa u otra dirección"
+
+msgid "%s events"
+msgstr "%s eventos"
+
+msgid "1 event"
+msgstr "1 evento"
+
+msgid "%s to %s"
+msgstr "%s a %s"
+
+msgid "Also written as: %s"
+msgstr "También escrito: %s"
+
+msgid "Not located on the map yet: open the address map tab of one of these people."
+msgstr "Todavía no está ubicado en el mapa: abrí la pestaña del mapa de direcciones de alguna de estas personas."
+
+msgid "Approximate position (the street or the town)."
+msgstr "Posición aproximada (la calle o la localidad)."
+
+msgid "Date"
+msgstr "Fecha"
+
+msgid "People"
+msgstr "Personas"
+
+msgid "Address as written"
+msgstr "Dirección tal como está escrita"
+
+msgid "Private"
+msgstr "Privado"
+
+msgid "No site matches."
+msgstr "Ningún lugar coincide."
+
+msgid "Picture: %s"
+msgstr "Foto: %s"
+
+msgid "Inception according to Wikidata: %s"
+msgstr "Fecha de inicio según Wikidata: %s"
+
+msgid "Found automatically: it may be wrong."
+msgstr "Encontrado automáticamente: puede estar equivocado."
+
+msgid "Wikidata item (for example Q123), link to a picture of Wikimedia Commons, “none” or “auto”"
+msgstr "Elemento de Wikidata (por ejemplo Q123), enlace a una foto de Wikimedia Commons, «none» o «auto»"
+
+msgid "Error: %s"
+msgstr "Error: %s"
+
+msgid "Churches, cemeteries, hospitals and houses where events of this tree happened. Events are grouped when the address is the same (after the historical street names) or when they were located at the same point."
+msgstr "Iglesias, cementerios, hospitales y casas donde ocurrieron eventos de este árbol. Los eventos se agrupan cuando la dirección es la misma (después de aplicar los nombres históricos de las calles) o cuando se ubicaron en el mismo punto."
+
+msgid "The address map is not available now."
+msgstr "El mapa de direcciones no está disponible en este momento."
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Also show sites with a single event"
+msgstr "Mostrar también los lugares con un solo evento"
+
+msgid "Pale circles: approximate position."
+msgstr "Círculos claros: posición aproximada."
+
+msgid "Placed by hand"
+msgstr "Ubicada a mano"
+
+msgid "Coordinates of the event"
+msgstr "Coordenadas del hecho"
+
+msgid "Coordinates written in the address"
+msgstr "Coordenadas escritas en la dirección"
+
+msgid "OpenHistoricalMap (historical data)"
+msgstr "OpenHistoricalMap (dato histórico)"
+
+msgid "Approximate: the point of the place"
+msgstr "Aproximada: el punto del lugar"
+
+msgid "Not located"
+msgstr "Sin ubicar"
+
+msgid "exact address"
+msgstr "dirección exacta"
+
+msgid "the street only"
+msgstr "solo la calle"
+
+msgid "existed %s"
+msgstr "existía %s"
+
+msgid "(provisional)"
+msgstr "(provisoria)"
+
+msgid "Searching…"
+msgstr "Buscando…"
+
+msgid "Not located yet"
+msgstr "Todavía no se ubicó"
+
+msgid "with %s"
+msgstr "con %s"
+
+msgid "Historical name: %s"
+msgstr "Nombre histórico: %s"
+
+msgid "OpenStreetMap today"
+msgstr "OpenStreetMap hoy"
+
+msgid "historical map in %s"
+msgstr "mapa histórico en %s"
+
+msgid "search again"
+msgstr "buscar de nuevo"
+
+msgid "Forget what was saved (also a correction by hand) and search again"
+msgstr "Olvida lo guardado (también una corrección a mano) y busca de nuevo"
+
+msgid "There are no addresses to show."
+msgstr "No hay direcciones para mostrar."
+
+msgid "Page of the site (its events, picture and Wikipedia)"
+msgstr "Ver la ficha del lugar (sus eventos, foto y Wikipedia)"
+
+msgid "historical (OpenHistoricalMap)"
+msgstr "histórica (OpenHistoricalMap)"
+
+msgid "Drag a marker to correct its position (markers with coordinates in the event are corrected by editing the event)."
+msgstr "Arrastrá un marcador para corregir su ubicación (los que tienen coordenadas en el hecho se corrigen editando el hecho)."
+
+msgid "Address map"
+msgstr "Mapa de direcciones"
+
+msgid "Show the addresses of events (churches, cemeteries, houses) on a map, using historical data."
+msgstr "Muestra en un mapa las direcciones de los hechos (iglesias, cementerios, casas), con datos históricos."
+
+msgid "Event sites"
+msgstr "Lugares de eventos"
+
+msgid "The module is not ready: its tables could not be created. See the error log."
+msgstr "El módulo no está listo: no se pudieron crear sus tablas. Ver el registro de errores."
+
+msgid "Only editors can do this."
+msgstr "Solo los editores pueden hacer esto."
+
+msgid "Invalid data."
+msgstr "Datos inválidos."
+
+msgid "The event was not found."
+msgstr "No se encontró el hecho."
+
+msgid "Wikimedia is not answering. Lookups of pictures are paused for a while."
+msgstr "Wikimedia no responde. La búsqueda de fotos queda en pausa un rato."
+
+msgid "The geocoding service is not answering. Lookups are paused for a while."
+msgstr "El servicio de geocodificación no responde. Las búsquedas quedan en pausa por un rato."
+
+msgid "Too many lookups. Try again later."
+msgstr "Demasiadas búsquedas. Probá más tarde."
+
+msgid "The module cannot write in the data folder of webtrees."
+msgstr "El módulo no puede escribir en la carpeta de datos de webtrees."
+
+msgid "There is no such picture on Wikimedia Commons."
+msgstr "No existe esa foto en Wikimedia Commons."
+
+msgid "Only moderators, or editors whose changes are accepted automatically, can correct a position."
+msgstr "Solo los moderadores, o los editores cuyos cambios se aceptan automáticamente, pueden corregir una posición."
+
+msgid "%s address in this tree."
+msgid_plural "%s addresses in this tree."
+msgstr[0] "%s dirección en este árbol."
+msgstr[1] "%s direcciones en este árbol."
+
+msgid "%s saved location."
+msgid_plural "%s saved locations."
+msgstr[0] "%s ubicación guardada."
+msgstr[1] "%s ubicaciones guardadas."
+
+msgid "Locate the %s pending address of this page"
+msgid_plural "Locate the %s pending addresses of this page"
+msgstr[0] "Ubicar %s dirección pendiente de esta página"
+msgstr[1] "Ubicar las %s direcciones pendientes de esta página"
+
+msgid "Look up pictures of %s site"
+msgid_plural "Look up pictures of %s sites"
+msgstr[0] "Buscar fotos de %s lugar"
+msgstr[1] "Buscar fotos de %s lugares"
+
+msgid "%s event with this address"
+msgid_plural "%s events with this address"
+msgstr[0] "%s hecho con esta dirección"
+msgstr[1] "%s hechos con esta dirección"

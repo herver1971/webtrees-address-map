@@ -1,0 +1,395 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: webtrees-address-map\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+msgid "corrected by hand"
+msgstr ""
+
+msgid "coordinates of the event"
+msgstr ""
+
+msgid "coordinates in the address"
+msgstr ""
+
+msgid "approximate (the place)"
+msgstr ""
+
+msgid "not located"
+msgstr ""
+
+msgid "exact"
+msgstr ""
+
+msgid "street only"
+msgstr ""
+
+msgid "the area"
+msgstr ""
+
+msgid "pending"
+msgstr ""
+
+msgid "approximate, checked by hand"
+msgstr ""
+
+msgid "%s of %s"
+msgstr ""
+
+msgid "errors: %s"
+msgstr ""
+
+msgid "Finished. Reload the page to see the summary."
+msgstr ""
+
+msgid "Busy. Trying again…"
+msgstr ""
+
+msgid "Stopped: %s"
+msgstr ""
+
+msgid "Drag the marker to the right spot."
+msgstr ""
+
+msgid "The correction could not be saved: %s"
+msgstr ""
+
+msgid "Control panel"
+msgstr ""
+
+msgid "Modules"
+msgstr ""
+
+msgid "Addresses are located with, in this order: the coordinates of the event, corrections by hand, the street aliases below, OpenHistoricalMap for events before 1970 (it knows when each object existed), and OpenStreetMap (which also knows many old names). If nothing matches, the point of the place is used."
+msgstr ""
+
+msgid "Only the first line of the address (or, for events without an address, the first line of a note that names a church, cemetery or hospital) and the place name are sent to these services, with the address of this site, never names or dates. Whatever is written there is sent as it is."
+msgstr ""
+
+msgid "Family tree"
+msgstr ""
+
+msgid "There are no family trees."
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "All addresses"
+msgstr ""
+
+msgid "To review: %s"
+msgstr ""
+
+msgid "Nothing to review."
+msgstr ""
+
+msgid "The geocoding service did not answer or refused a request. Lookups are paused until %s. See the error log."
+msgstr ""
+
+msgid "Pictures and Wikipedia"
+msgstr ""
+
+msgid "Churches, cemeteries and hospitals located exactly are looked up in Wikidata: the item OpenStreetMap names, or one nearby of the same kind with a similar name. If there is none, a geotagged picture of Wikimedia Commons taken nearby whose title mentions the site. The picture (from Wikimedia Commons, with author and licence), description and Wikipedia article are saved and shown in the list of event sites and in the tab. Pictures are loaded by the visitor’s browser from Wikimedia’s servers."
+msgstr ""
+
+msgid "In the list of event sites, administrators can choose another item or remove it."
+msgstr ""
+
+msgid "Wikimedia did not answer or refused a request. Lookups of pictures are paused until %s. See the error log."
+msgstr ""
+
+msgid "Nothing pending."
+msgstr ""
+
+msgid "Street aliases"
+msgstr ""
+
+msgid "Notes of the aliases are shown to visitors, next to the addresses where they apply."
+msgstr ""
+
+msgid "For streets that changed name: if an event at the given place, between those years, has the old name, the new name is searched. The place is a part of the place of the event (for example “Buenos Aires”); empty means everywhere. The years are optional."
+msgstr ""
+
+msgid "Place"
+msgstr ""
+
+msgid "Old name"
+msgstr ""
+
+msgid "New name"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "To"
+msgstr ""
+
+msgid "Note"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Contact email for the geocoding services (optional)"
+msgstr ""
+
+msgid "Nominatim asks heavy users for a way to contact them. It is sent with each lookup."
+msgstr ""
+
+msgid "save"
+msgstr ""
+
+msgid "Forget automatic locations"
+msgstr ""
+
+msgid "also corrections by hand"
+msgstr ""
+
+msgid "Addresses to review"
+msgstr ""
+
+msgid "Located only on the street, in the area or at the point of the place, or not located. Drag the marker to the right spot (it is saved as an exact correction by hand), or, if that is as precise as it gets, mark it as checked (it stays approximate: it is not used to group sites or to look up pictures). Either way it leaves this list and no new search replaces it. A correction applies to every event with the same address."
+msgstr ""
+
+msgid "Only the first %s are shown."
+msgstr ""
+
+msgid "Record"
+msgstr ""
+
+msgid "Event"
+msgstr ""
+
+msgid "Year"
+msgstr ""
+
+msgid "Address"
+msgstr ""
+
+msgid "Result"
+msgstr ""
+
+msgid "It is right"
+msgstr ""
+
+msgid "Put on the map"
+msgstr ""
+
+msgid "Addresses"
+msgstr ""
+
+msgid "Church"
+msgstr ""
+
+msgid "Cemetery"
+msgstr ""
+
+msgid "Hospital"
+msgstr ""
+
+msgid "House or other address"
+msgstr ""
+
+msgid "%s events"
+msgstr ""
+
+msgid "1 event"
+msgstr ""
+
+msgid "%s to %s"
+msgstr ""
+
+msgid "Also written as: %s"
+msgstr ""
+
+msgid "Not located on the map yet: open the address map tab of one of these people."
+msgstr ""
+
+msgid "Approximate position (the street or the town)."
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "People"
+msgstr ""
+
+msgid "Address as written"
+msgstr ""
+
+msgid "Private"
+msgstr ""
+
+msgid "No site matches."
+msgstr ""
+
+msgid "Picture: %s"
+msgstr ""
+
+msgid "Inception according to Wikidata: %s"
+msgstr ""
+
+msgid "Found automatically: it may be wrong."
+msgstr ""
+
+msgid "Wikidata item (for example Q123), link to a picture of Wikimedia Commons, “none” or “auto”"
+msgstr ""
+
+msgid "Error: %s"
+msgstr ""
+
+msgid "Churches, cemeteries, hospitals and houses where events of this tree happened. Events are grouped when the address is the same (after the historical street names) or when they were located at the same point."
+msgstr ""
+
+msgid "The address map is not available now."
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Also show sites with a single event"
+msgstr ""
+
+msgid "Pale circles: approximate position."
+msgstr ""
+
+msgid "Placed by hand"
+msgstr ""
+
+msgid "Coordinates of the event"
+msgstr ""
+
+msgid "Coordinates written in the address"
+msgstr ""
+
+msgid "OpenHistoricalMap (historical data)"
+msgstr ""
+
+msgid "Approximate: the point of the place"
+msgstr ""
+
+msgid "Not located"
+msgstr ""
+
+msgid "exact address"
+msgstr ""
+
+msgid "the street only"
+msgstr ""
+
+msgid "existed %s"
+msgstr ""
+
+msgid "(provisional)"
+msgstr ""
+
+msgid "Searching…"
+msgstr ""
+
+msgid "Not located yet"
+msgstr ""
+
+msgid "with %s"
+msgstr ""
+
+msgid "Historical name: %s"
+msgstr ""
+
+msgid "OpenStreetMap today"
+msgstr ""
+
+msgid "historical map in %s"
+msgstr ""
+
+msgid "search again"
+msgstr ""
+
+msgid "Forget what was saved (also a correction by hand) and search again"
+msgstr ""
+
+msgid "There are no addresses to show."
+msgstr ""
+
+msgid "Page of the site (its events, picture and Wikipedia)"
+msgstr ""
+
+msgid "historical (OpenHistoricalMap)"
+msgstr ""
+
+msgid "Drag a marker to correct its position (markers with coordinates in the event are corrected by editing the event)."
+msgstr ""
+
+msgid "Address map"
+msgstr ""
+
+msgid "Show the addresses of events (churches, cemeteries, houses) on a map, using historical data."
+msgstr ""
+
+msgid "Event sites"
+msgstr ""
+
+msgid "The module is not ready: its tables could not be created. See the error log."
+msgstr ""
+
+msgid "Only editors can do this."
+msgstr ""
+
+msgid "Invalid data."
+msgstr ""
+
+msgid "The event was not found."
+msgstr ""
+
+msgid "Wikimedia is not answering. Lookups of pictures are paused for a while."
+msgstr ""
+
+msgid "The geocoding service is not answering. Lookups are paused for a while."
+msgstr ""
+
+msgid "Too many lookups. Try again later."
+msgstr ""
+
+msgid "The module cannot write in the data folder of webtrees."
+msgstr ""
+
+msgid "There is no such picture on Wikimedia Commons."
+msgstr ""
+
+msgid "Only moderators, or editors whose changes are accepted automatically, can correct a position."
+msgstr ""
+
+msgid "%s address in this tree."
+msgid_plural "%s addresses in this tree."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%s saved location."
+msgid_plural "%s saved locations."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Locate the %s pending address of this page"
+msgid_plural "Locate the %s pending addresses of this page"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Look up pictures of %s site"
+msgid_plural "Look up pictures of %s sites"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%s event with this address"
+msgid_plural "%s events with this address"
+msgstr[0] ""
+msgstr[1] ""

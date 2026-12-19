@@ -1,0 +1,19 @@
+{
+    "name": "herver1971/webtrees-address-map",
+    "description": "webtrees module: the addresses of events on a map, located with historical data (OpenStreetMap, OpenHistoricalMap), with a list of event sites (churches, cemeteries, hospitals) and pictures from Wikimedia Commons.",
+    "type": "webtrees-module",
+    "license": "GPL-3.0-or-later",
+    "keywords": ["webtrees", "module", "map", "address", "geocoding", "openstreetmap", "openhistoricalmap", "wikidata"],
+    "homepage": "https://github.com/herver1971/webtrees-address-map",
+    "support": {
+        "issues": "https://github.com/herver1971/webtrees-address-map/issues"
+    },
+    "require": {
+        "php": ">=8.3"
+    },
+    "extra": {
+        "webtrees": {
+            "version": "^2.2"
+        }
+    }
+}

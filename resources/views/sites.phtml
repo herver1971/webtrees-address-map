@@ -1,0 +1,284 @@
+<?php
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Tree;
+use Fisharebest\Webtrees\View;
+use LopezRocchi\Webtrees\AddressMap\AddressMapModule;
+
+/**
+ * @var string                     $title
+ * @var Tree                       $tree
+ * @var bool                       $ready
+ * @var array<array<string,mixed>> $sites
+ * @var int|null                   $selected
+ * @var object                     $leaflet_config
+ * @var bool                       $is_admin
+ * @var string                     $url_wiki_set
+ */
+
+$texts = [
+    'kind_church'   => I18N::translate('Church'),
+    'kind_cemetery' => I18N::translate('Cemetery'),
+    'kind_hospital' => I18N::translate('Hospital'),
+    'kind_house'    => I18N::translate('House or other address'),
+    'events'        => I18N::translate('%s events', '%s'),
+    'one_event'     => I18N::translate('1 event'),
+    'years'         => I18N::translate('%s to %s', '%s', '%s'),
+    'spellings'     => I18N::translate('Also written as: %s', '%s'),
+    'no_point'      => I18N::translate('Not located on the map yet: open the address map tab of one of these people.'),
+    'approximate'   => I18N::translate('Approximate position (the street or the town).'),
+    'date'          => I18N::translate('Date'),
+    'event'         => I18N::translate('Event'),
+    'people'        => I18N::translate('People'),
+    'address'       => I18N::translate('Address as written'),
+    'private'       => I18N::translate('Private'),
+    'none'          => I18N::translate('No site matches.'),
+    'photo'         => I18N::translate('Picture: %s', '%s'),
+    'founded'       => I18N::translate('Inception according to Wikidata: %s', '%s'),
+    'wikipedia'     => 'Wikipedia',
+    'wikidata'      => 'Wikidata',
+    'wiki_found'    => I18N::translate('Found automatically: it may be wrong.'),
+    'wiki_admin'    => I18N::translate('Wikidata item (for example Q123), link to a picture of Wikimedia Commons, “none” or “auto”'),
+    'save'          => I18N::translate('save'),
+    'error'         => I18N::translate('Error: %s', '%s'),
+];
+
+?>
+<style>
+  .wt-address-sites .wt-map { height: 30rem; }
+  .wt-address-sites-list { max-height: 30rem; overflow-y: auto; font-size: .9rem; }
+  .wt-address-sites-list li { cursor: pointer; padding: .3rem .5rem; border-inline-start: 4px solid #ccc; margin-bottom: .3rem; }
+  .wt-address-sites-list li.active { background: rgba(0,0,0,.07); }
+  .wt-address-sites-list .badge { font-weight: normal; }
+  .wt-address-sites-wiki { max-width: 22rem; }
+  .wt-address-sites-wiki img { max-width: 100%; height: auto; border-radius: .25rem; }
+  .wt-address-sites-legend span { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin: 0 .25rem 0 .75rem; vertical-align: middle; }
+</style>
+
+<h2 class="wt-page-title"><?= e($title) ?></h2>
+
+<p class="text-muted small">
+  <?= I18N::translate('Churches, cemeteries, hospitals and houses where events of this tree happened. Events are grouped when the address is the same (after the historical street names) or when they were located at the same point.') ?>
+</p>
+
+<?php if (!$ready) : ?>
+  <div class="alert alert-warning"><?= I18N::translate('The address map is not available now.') ?></div>
+<?php else : ?>
+<div class="wt-address-sites">
+  <div class="row g-2 mb-2 align-items-center">
+    <div class="col-sm-6">
+      <input type="search" class="form-control form-control-sm" id="wt-address-sites-q" placeholder="<?= I18N::translate('Search') ?>" aria-label="<?= I18N::translate('Search') ?>">
+    </div>
+    <div class="col-sm-6">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="wt-address-sites-single">
+        <label class="form-check-label small" for="wt-address-sites-single"><?= I18N::translate('Also show sites with a single event') ?></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="row gx-2">
+    <div class="col-md-8">
+      <div id="wt-address-sites-map" class="wt-map" dir="ltr"><?= view('icons/spinner') ?></div>
+      <div class="wt-address-sites-legend small mt-1">
+        <span style="background:#1565c0"></span><?= I18N::translate('Church') ?>
+        <span style="background:#424242"></span><?= I18N::translate('Cemetery') ?>
+        <span style="background:#c62828"></span><?= I18N::translate('Hospital') ?>
+        <span style="background:#2e7d32"></span><?= I18N::translate('House or other address') ?>
+        <em class="ms-3"><?= I18N::translate('Pale circles: approximate position.') ?></em>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <ul class="wt-address-sites-list list-unstyled mb-0"></ul>
+    </div>
+  </div>
+
+  <div class="wt-address-sites-detail mt-3"></div>
+</div>
+
+<?php View::push('javascript') ?>
+<script>
+(function () {
+  'use strict';
+
+  const sites    = <?= json_encode($sites, AddressMapModule::JSON_FLAGS) ?>;
+  const selected = <?= json_encode($selected, AddressMapModule::JSON_FLAGS) ?>;
+  const config   = <?= json_encode($leaflet_config, AddressMapModule::JSON_FLAGS) ?>;
+  const T        = <?= json_encode($texts, AddressMapModule::JSON_FLAGS) ?>;
+  const isAdmin  = <?= json_encode($is_admin, AddressMapModule::JSON_FLAGS) ?>;
+  const urlSet   = <?= json_encode($url_wiki_set, AddressMapModule::JSON_FLAGS) ?>;
+  const csrf     = <?= json_encode(csrf_token(), AddressMapModule::JSON_FLAGS) ?>;
+
+  const COLOR = {church: '#1565c0', cemetery: '#424242', hospital: '#c62828', house: '#2e7d32'};
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const fmt = (t, ...v) => { let i = 0; return t.replace(/%s/g, () => String(v[i++] ?? '')); };
+  const count = s => s.events.length === 1 ? T.one_event : fmt(T.events, s.events.length);
+  const span = s => s.from && s.to && s.from !== s.to ? fmt(T.years, s.from, s.to) : (s.from ? String(s.from) : '');
+  const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  const map = webtrees.buildLeafletJsMap('wt-address-sites-map', config, e => { e.preventDefault(); fit(); });
+
+  // OpenStreetMap refuses tiles without a Referer, and webtrees sends "Referrer-Policy: same-origin".
+  const fixTiles = layer => {
+    if (layer instanceof L.TileLayer && layer.options.referrerPolicy !== 'strict-origin-when-cross-origin') {
+      layer.options.referrerPolicy = 'strict-origin-when-cross-origin';
+      layer.redraw();
+    }
+  };
+  map.eachLayer(fixTiles);
+  map.on('layeradd', ev => fixTiles(ev.layer));
+
+  const layer   = L.featureGroup().addTo(map);
+  const list    = document.querySelector('.wt-address-sites-list');
+  const detail  = document.querySelector('.wt-address-sites-detail');
+  const search  = document.getElementById('wt-address-sites-q');
+  const single  = document.getElementById('wt-address-sites-single');
+  const markers = {};
+  let current   = null;
+
+  function visible(s, n) {
+    const q = norm(search.value.trim());
+    // Sites with a single event are hidden unless asked for, or searched for.
+    if (q === '' && s.events.length < 2 && !single.checked && n !== current) return false;
+    return q === '' || norm(s.name + ' ' + s.place + ' ' + s.spellings.join(' ')).includes(q);
+  }
+
+  function fit() {
+    if (layer.getLayers().length) {
+      map.fitBounds(layer.getBounds(), {padding: [30, 30], maxZoom: 16});
+    } else {
+      map.fitWorld();
+    }
+  }
+
+  function render() {
+    layer.clearLayers();
+    list.textContent = '';
+    let shown = 0;
+    sites.forEach((s, n) => {
+      if (!visible(s, n)) return;
+      shown++;
+      const li = document.createElement('li');
+      li.dataset.n = n;
+      li.style.borderInlineStartColor = COLOR[s.kind];
+      li.innerHTML = '<strong>' + esc(s.name) + '</strong> <span class="badge bg-secondary">' + esc(s.events.length) + '</span>'
+        + '<br><small>' + esc(s.place) + (span(s) ? ' · ' + esc(span(s)) : '') + '</small>';
+      li.addEventListener('click', () => select(n, true));
+      list.appendChild(li);
+
+      if (Number.isFinite(s.latitude) && Number.isFinite(s.longitude)) {
+        const m = L.circleMarker([s.latitude, s.longitude], {
+          radius: 5 + 3 * Math.sqrt(s.events.length),
+          color: COLOR[s.kind], weight: 2,
+          fillColor: COLOR[s.kind], fillOpacity: s.exact ? 0.7 : 0.15,
+          dashArray: s.exact ? null : '3'
+        }).bindTooltip(esc(s.name) + ' · ' + esc(count(s)));
+        m.on('click', () => select(n, false));
+        layer.addLayer(m);
+        markers[n] = m;
+      }
+    });
+    if (!shown) list.innerHTML = '<li class="text-muted">' + esc(T.none) + '</li>';
+    if (current !== null) mark(current);
+  }
+
+  function mark(n) {
+    list.querySelectorAll('li').forEach(li => li.classList.toggle('active', li.dataset.n === String(n)));
+  }
+
+  function people(e) {
+    if (!e.people.length) return '<em>' + esc(T.private) + '</em>';
+    return e.people.map(p => '<a href="' + esc(p.url) + '">' + esc(p.name) + '</a>').join(' — ');
+  }
+
+  function select(n, pan) {
+    current = n;
+    const s = sites[n];
+    mark(n);
+    const li = list.querySelector('li[data-n="' + n + '"]');
+    if (li) li.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    if (pan && markers[n]) map.setView(markers[n].getLatLng(), Math.max(map.getZoom(), 15));
+
+    const types = Object.create(null);
+    s.events.forEach(e => { types[e.label] = (types[e.label] || 0) + 1; });
+
+    let h = wiki(s);
+    h += '<h3 class="h5 mb-1">' + esc(s.name) + '</h3>';
+    h += '<div class="small text-muted mb-2">' + esc(T['kind_' + s.kind]) + ' · ' + esc(s.place) + ' · ' + esc(count(s)) + (span(s) ? ' · ' + esc(span(s)) : '') + '</div>';
+    if (s.spellings.length > 1) h += '<div class="small mb-1">' + esc(fmt(T.spellings, s.spellings.slice(1).join(' · '))) + '</div>';
+    if (!Number.isFinite(s.latitude)) h += '<div class="small mb-1">' + esc(T.no_point) + '</div>';
+    else if (!s.exact) h += '<div class="small mb-1">' + esc(T.approximate) + '</div>';
+    h += '<div class="small mb-2">' + Object.entries(types).map(([k, v]) => esc(k) + ': ' + esc(v)).join(' · ') + '</div>';
+    h += '<div class="table-responsive"><table class="table table-sm table-striped small"><thead><tr><th>' + esc(T.date) + '</th><th>' + esc(T.event)
+      + '</th><th>' + esc(T.people) + '</th><th>' + esc(T.address) + '</th></tr></thead><tbody>';
+    s.events.forEach(e => {
+      h += '<tr><td>' + esc(e.date) + '</td><td><a href="' + esc(e.url) + '">' + esc(e.label) + '</a></td><td>' + people(e)
+        + '</td><td>' + esc(e.address) + (e.rest ? '<br><span class="text-muted">' + esc(e.rest) + '</span>' : '') + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    detail.innerHTML = h;
+
+    const form = detail.querySelector('form.wt-address-sites-wiki-set');
+    if (form) form.addEventListener('submit', ev => { ev.preventDefault(); setWiki(n, form); });
+  }
+
+  /** Picture, description and links of the site (data checked by the server), and the form for administrators. */
+  function wiki(s) {
+    const w = s.wiki;
+    let h = '<div class="wt-address-sites-wiki float-md-end ms-md-3 mb-2 small">';
+    if (w) {
+      if (w.image) {
+        h += '<a href="' + esc(w.image.page) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(w.image.thumb) + '" alt="' + esc(w.label || s.name) + '" loading="lazy" referrerpolicy="no-referrer"></a>';
+        h += '<div class="text-muted">' + (w.image.author ? esc(fmt(T.photo, w.image.author)) : '') + (w.image.license ? (w.image.author ? ' · ' : '') + (w.image.license_url ? '<a href="' + esc(w.image.license_url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.image.license) + '</a>' : esc(w.image.license)) : '') + ' · Wikimedia Commons</div>';
+      }
+      if (w.label) h += '<div class="mt-1"><strong>' + esc(w.label) + '</strong></div>';
+      if (w.description) h += '<div>' + esc(w.description) + '</div>';
+      if (Number.isInteger(w.year)) h += '<div>' + esc(fmt(T.founded, w.year)) + '</div>';
+      const links = [];
+      if (w.wikipedia) links.push('<a href="' + esc(w.wikipedia) + '" target="_blank" rel="noopener noreferrer">' + esc(T.wikipedia) + '</a>');
+      if (w.wikidata) links.push('<a href="' + esc(w.wikidata) + '" target="_blank" rel="noopener noreferrer">' + esc(T.wikidata) + '</a>');
+      if (links.length) h += '<div>' + links.join(' · ') + '</div>';
+      if ((w.source === 'near' || w.source === 'commons') && isAdmin) h += '<div class="text-muted fst-italic">' + esc(T.wiki_found) + '</div>';
+    }
+    if (isAdmin) {
+      h += '<form class="wt-address-sites-wiki-set mt-1 d-flex gap-1"><input class="form-control form-control-sm" name="qid" maxlength="300" value="' + esc(w ? w.qid : '') + '" title="' + esc(T.wiki_admin) + '" aria-label="' + esc(T.wiki_admin) + '" placeholder="' + esc(T.wiki_admin) + '"><button class="btn btn-sm btn-secondary" type="submit">' + esc(T.save) + '</button></form><div class="wt-address-sites-wiki-msg text-danger"></div>';
+    }
+    return h + '</div>';
+  }
+
+  async function setWiki(n, form) {
+    const s = sites[n];
+    const e = s.events[0];
+    const msg = detail.querySelector('.wt-address-sites-wiki-msg');
+    form.querySelector('button').disabled = true;
+    try {
+      const resp = await fetch(urlSet, {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest'},
+        body: new URLSearchParams({xref: e.xref, fact_id: e.fact, qid: form.qid.value.trim()})
+      });
+      let json = {};
+      try { json = await resp.json(); } catch (x) { /* not JSON */ }
+      if (!resp.ok) throw new Error(json.error || ('HTTP ' + resp.status));
+      s.wiki = json.wiki;
+      select(n, false);
+    } catch (x) {
+      msg.textContent = fmt(T.error, x.message);
+      form.querySelector('button').disabled = false;
+    }
+  }
+
+  search.addEventListener('input', render);
+  single.addEventListener('change', render);
+
+  if (Number.isInteger(selected) && sites[selected]) current = selected;
+  render();
+  fit();
+  if (current !== null) select(current, true);
+})();
+</script>
+<?php View::endpush() ?>
+<?php endif ?>

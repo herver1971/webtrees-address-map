@@ -1,0 +1,308 @@
+<?php
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+use LopezRocchi\Webtrees\AddressMap\AddressMapModule;
+
+/**
+ * @var array<array<string,mixed>> $items
+ * @var bool                       $editor
+ * @var bool                       $can_correct
+ * @var object                     $leaflet_config
+ * @var string                     $url_locate
+ * @var string                     $url_correct
+ * @var string                     $url_wiki
+ */
+
+$texts = [
+    'source_manual'   => I18N::translate('Placed by hand'),
+    'checked'         => I18N::translate('approximate, checked by hand'),
+    'source_fact'     => I18N::translate('Coordinates of the event'),
+    'source_coord'    => I18N::translate('Coordinates written in the address'),
+    'source_ohm'      => I18N::translate('OpenHistoricalMap (historical data)'),
+    'source_osm'      => 'OpenStreetMap',
+    'source_place'    => I18N::translate('Approximate: the point of the place'),
+    'source_none'     => I18N::translate('Not located'),
+    'accuracy_exact'  => I18N::translate('exact address'),
+    'accuracy_street' => I18N::translate('the street only'),
+    'accuracy_area'   => I18N::translate('the area'),
+    'existed'         => I18N::translate('existed %s', '%s'),
+    'provisional'     => I18N::translate('(provisional)'),
+    'searching'       => I18N::translate('Searching…'),
+    'not_yet'         => I18N::translate('Not located yet'),
+    'with'            => I18N::translate('with %s', '%s'),
+    'old_name'        => I18N::translate('Historical name: %s', '%s'),
+    'osm_today'       => I18N::translate('OpenStreetMap today'),
+    'ohm_year'        => I18N::translate('historical map in %s', '%s'),
+    'search_again'    => I18N::translate('search again'),
+    'search_again_t'  => I18N::translate('Forget what was saved (also a correction by hand) and search again'),
+    'nothing'         => I18N::translate('There are no addresses to show.'),
+    'error'           => I18N::translate('Error: %s', '%s'),
+    'not_saved'       => I18N::translate('The correction could not be saved: %s', '%s'),
+    'site'            => I18N::translate('Page of the site (its events, picture and Wikipedia)'),
+    'photo'           => I18N::translate('Picture: %s', '%s'),
+];
+
+?>
+<style>
+  .wt-address-map .wt-map { height: 32rem; }
+  .wt-address-map-list { max-height: 32rem; overflow-y: auto; font-size: .9rem; }
+  .wt-address-map-list li { cursor: pointer; padding: .35rem .5rem; border-inline-start: 4px solid #ccc; margin-bottom: .35rem; }
+  .wt-address-map-list li.active { background: rgba(0,0,0,.06); }
+  .wt-address-map-list .wt-address-map-status { font-size: .75rem; opacity: .8; }
+  .wt-address-map-list button { font-size: .75rem; padding: 0 .4rem; }
+  .wt-address-map-legend span { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin: 0 .25rem 0 .75rem; vertical-align: middle; }
+</style>
+
+<div class="wt-address-map wt-fullscreen-container">
+  <div class="row gx-1">
+    <div class="col-sm-8">
+      <div id="wt-address-map" class="wt-map" dir="ltr"><?= view('icons/spinner') ?></div>
+    </div>
+    <div class="col-sm-4">
+      <ul class="wt-address-map-list list-unstyled mb-0"></ul>
+    </div>
+  </div>
+  <div class="wt-address-map-legend small mt-1">
+    <span style="background:#2e7d32"></span><?= I18N::translate('exact') ?>
+    <span style="background:#1565c0"></span><?= I18N::translate('historical (OpenHistoricalMap)') ?>
+    <span style="background:#ef6c00"></span><?= I18N::translate('street only') ?>
+    <span style="background:#757575"></span><?= I18N::translate('approximate (the place)') ?>
+    <span style="background:#6a1b9a"></span><?= I18N::translate('corrected by hand') ?>
+    <?php if ($can_correct) : ?>
+      <em class="ms-3"><?= I18N::translate('Drag a marker to correct its position (markers with coordinates in the event are corrected by editing the event).') ?></em>
+    <?php endif ?>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const items      = <?= json_encode($items, AddressMapModule::JSON_FLAGS) ?>;
+  const editor     = <?= json_encode($editor, AddressMapModule::JSON_FLAGS) ?>;
+  const canCorrect = <?= json_encode($can_correct, AddressMapModule::JSON_FLAGS) ?>;
+  const config     = <?= json_encode($leaflet_config, AddressMapModule::JSON_FLAGS) ?>;
+  const urlLocate  = <?= json_encode($url_locate, AddressMapModule::JSON_FLAGS) ?>;
+  const urlCorrect = <?= json_encode($url_correct, AddressMapModule::JSON_FLAGS) ?>;
+  const urlWiki    = <?= json_encode($url_wiki, AddressMapModule::JSON_FLAGS) ?>;
+  const csrf       = <?= json_encode(csrf_token(), AddressMapModule::JSON_FLAGS) ?>;
+  const T          = <?= json_encode($texts, AddressMapModule::JSON_FLAGS) ?>;
+
+  const COLOR = {manual: '#6a1b9a', ohm: '#1565c0', exact: '#2e7d32', street: '#ef6c00', area: '#ef6c00', place: '#757575'};
+  const ICON  = {manual: 'hand-pointer fas', ohm: 'landmark fas', exact: 'map-marker-alt fas', street: 'road fas', area: 'road fas', place: 'question fas'};
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const fmt = (t, v) => t.replace('%s', () => String(v));
+  const title = it => it.address || it.note || it.place;
+  const sel = id => '[data-id="' + CSS.escape(id) + '"]';
+
+  function kind(r) {
+    if (!r || r.latitude === null) return 'place';
+    if (r.source === 'manual') return 'manual';
+    if (r.source === 'ohm') return 'ohm';
+    if (r.source === 'place' || r.source === 'none') return 'place';
+    return COLOR[r.accuracy] ? r.accuracy : 'place';
+  }
+
+  function status(r) {
+    if (!r) return editor ? T.searching : T.not_yet;
+    let t = T['source_' + r.source] || r.source;
+    if (r.source === 'manual' && r.accuracy !== 'exact') t = T.checked;
+    if ((r.source === 'osm' || r.source === 'ohm') && T['accuracy_' + r.accuracy]) t += ' · ' + T['accuracy_' + r.accuracy];
+    if (r.validity) t += ' · ' + fmt(T.existed, r.validity);
+    if (r.provisional) t += ' ' + T.provisional;
+    return t;
+  }
+
+  const map = webtrees.buildLeafletJsMap('wt-address-map', config, e => { e.preventDefault(); fit(); });
+
+  // OpenStreetMap refuses tiles without a Referer, and webtrees sends "Referrer-Policy: same-origin".
+  // Send only the origin of the site (never the page URL) to the tile servers.
+  const fixTiles = layer => {
+    if (layer instanceof L.TileLayer && layer.options.referrerPolicy !== 'strict-origin-when-cross-origin') {
+      layer.options.referrerPolicy = 'strict-origin-when-cross-origin';
+      layer.redraw();
+    }
+  };
+  map.eachLayer(fixTiles);
+  map.on('layeradd', ev => fixTiles(ev.layer));
+
+  const layer   = L.featureGroup().addTo(map);
+  const list    = document.querySelector('.wt-address-map-list');
+  const markers = {};
+
+  function fit() {
+    if (layer.getLayers().length) {
+      map.fitBounds(layer.getBounds(), {padding: [40, 30], maxZoom: 16});
+    } else {
+      map.fitWorld();
+    }
+  }
+
+  function popup(it) {
+    const r = it.result;
+    const w = it.wiki;
+    let h = '';
+    if (w && w.image) {
+      h += '<a href="' + esc(w.image.page) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(w.image.thumb) + '" alt="" width="200" height="100" referrerpolicy="no-referrer" style="display:block;object-fit:cover"></a>'
+        + '<small class="text-muted">' + (w.image.author ? esc(fmt(T.photo, w.image.author)) + ' · ' : '') + esc(w.image.license) + ' · Wikimedia Commons</small><br>';
+    }
+    h += '<strong>' + esc(it.label) + '</strong>';
+    if (it.with) h += ' ' + esc(fmt(T.with, it.with));
+    if (it.date) h += '<br>' + esc(it.date);
+    if (it.address) h += '<br><em>' + esc(it.address) + '</em>';
+    if (it.note) h += '<br>' + esc(it.note);
+    if (it.rest) h += '<br><small>' + esc(it.rest) + '</small>';
+    h += '<br><small>' + esc(it.place) + '</small>';
+    if (w) {
+      const links = [];
+      if (w.wikipedia) links.push('<a href="' + esc(w.wikipedia) + '" target="_blank" rel="noopener noreferrer">Wikipedia</a>');
+      if (w.wikidata) links.push('<a href="' + esc(w.wikidata) + '" target="_blank" rel="noopener noreferrer">Wikidata</a>');
+      h += '<br><small>' + (w.label ? esc(w.label) + (w.description ? ' — ' + esc(w.description) : '') : '')
+        + (w.label && links.length ? '<br>' : '') + links.join(' · ') + '</small>';
+    }
+    if (it.site_url) h += '<br><small><a href="' + esc(it.site_url) + '">' + esc(T.site) + '</a></small>';
+    h += '<hr class="my-1"><small>' + esc(status(r)) + '</small>';
+    if (r && r.aliases && r.aliases.length) h += '<br><small>' + esc(fmt(T.old_name, r.aliases.join('; '))) + '</small>';
+    if (r && r.details && (r.source === 'osm' || r.source === 'ohm')) h += '<br><small class="text-muted">' + esc(r.details) + '</small>';
+    if (r && Number.isFinite(r.latitude) && Number.isFinite(r.longitude)) {
+      const la = r.latitude.toFixed(5), lo = r.longitude.toFixed(5);
+      h += '<br><small><a href="https://www.openstreetmap.org/?mlat=' + la + '&amp;mlon=' + lo + '#map=17/' + la + '/' + lo + '" target="_blank" rel="noopener noreferrer">' + esc(T.osm_today) + '</a>';
+      if (Number.isInteger(it.year) && it.year > 0) {
+        h += ' · <a href="https://www.openhistoricalmap.org/#map=17/' + la + '/' + lo + '&amp;date=' + it.year + '-01-01" target="_blank" rel="noopener noreferrer">' + esc(fmt(T.ohm_year, it.year)) + '</a>';
+      }
+      h += '</small>';
+    }
+    return h;
+  }
+
+  function draw(it) {
+    const r = it.result;
+    const k = kind(r);
+    if (markers[it.id]) { layer.removeLayer(markers[it.id]); delete markers[it.id]; }
+    if (r && Number.isFinite(r.latitude) && Number.isFinite(r.longitude)) {
+      const m = L.marker([r.latitude, r.longitude], {
+        draggable: canCorrect && r.source !== 'fact' && it.address !== '',
+        title: title(it),
+        icon: L.BeautifyIcon.icon({icon: ICON[k], borderColor: 'transparent', backgroundColor: COLOR[k], iconShape: 'marker', textColor: 'white'})
+      }).bindPopup(popup(it));
+      m.on('popupopen', () => highlight(it.id));
+      if (canCorrect) m.on('dragend', ev => correct(it, ev.target.getLatLng()));
+      layer.addLayer(m);
+      markers[it.id] = m;
+    }
+    const li = list.querySelector(sel(it.id));
+    if (li) {
+      li.style.borderInlineStartColor = COLOR[k];
+      li.querySelector('.wt-address-map-status').textContent = status(r);
+    }
+  }
+
+  function highlight(id) {
+    list.querySelectorAll('li').forEach(li => li.classList.toggle('active', li.dataset.id === id));
+    const li = list.querySelector(sel(id));
+    if (li) li.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+
+  async function post(url, data) {
+    const resp = await fetch(url, {
+      method: 'POST', credentials: 'same-origin', body: new URLSearchParams(data),
+      headers: {'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest'}
+    });
+    let json = {};
+    try { json = await resp.json(); } catch (e) { /* not JSON */ }
+    if (!resp.ok) {
+      const err = new Error(json.error || ('HTTP ' + resp.status));
+      err.retry = json.retry === true;
+      err.stop  = !err.retry && (resp.status === 429 || resp.status === 503);   // quota, service paused, not ready
+      throw err;
+    }
+    return json;
+  }
+
+  const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+
+  async function locate(it, refresh) {
+    const st = list.querySelector(sel(it.id) + ' .wt-address-map-status');
+    st.textContent = T.searching;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        const d = await post(urlLocate, {xref: it.xref, fact_id: it.id, refresh: refresh ? '1' : '0'});
+        it.result = d.result;
+        it.wiki_pending = true;   // the server tells whether a picture lookup is really needed
+        draw(it);
+        return true;
+      } catch (e) {
+        if (!e.retry) { st.textContent = fmt(T.error, e.message); return !e.stop; }
+        st.textContent = e.message;
+        await sleep(3000 + 2000 * attempt);
+      }
+    }
+    return true;
+  }
+
+  async function correct(it, ll) {
+    try {
+      const d = await post(urlCorrect, {xref: it.xref, fact_id: it.id, lat: ll.lat.toFixed(7), lon: ll.lng.toFixed(7)});
+      it.result = d.result;
+      draw(it);
+      if (markers[it.id]) markers[it.id].openPopup();
+    } catch (e) {
+      draw(it);
+      list.querySelector(sel(it.id) + ' .wt-address-map-status').textContent = fmt(T.not_saved, e.message);
+    }
+  }
+
+  if (items.length === 0) {
+    const li = document.createElement('li');
+    li.textContent = T.nothing;
+    list.appendChild(li);
+  }
+
+  items.forEach(it => {
+    const li = document.createElement('li');
+    li.dataset.id = it.id;
+    li.innerHTML = '<strong>' + esc(it.label) + '</strong>' + (it.with ? ' ' + esc(fmt(T.with, it.with)) : '') +
+      (it.date ? ' · ' + esc(it.date) : '') + '<br>' + esc(title(it)) +
+      '<br><span class="wt-address-map-status"></span>' +
+      (editor && it.address && !(it.result && it.result.source === 'fact')
+        ? ' <button type="button" class="btn btn-link wt-address-map-again" title="' + esc(T.search_again_t) + '">' + esc(T.search_again) + '</button>'
+        : '');
+    li.addEventListener('click', ev => {
+      if (ev.target.classList.contains('wt-address-map-again')) { ev.stopPropagation(); locate(it, true); return; }
+      const m = markers[it.id];
+      if (m) { map.setView(m.getLatLng(), Math.max(map.getZoom(), 15)); m.openPopup(); }
+      highlight(it.id);
+    });
+    list.appendChild(li);
+    draw(it);
+  });
+  fit();
+
+  // Editors locate what was never looked up, one at a time (the server keeps one request per second).
+  if (editor) {
+    (async () => {
+      for (const it of items) {
+        if (it.address && (!it.result || it.result.provisional)) {
+          if (!(await locate(it, false))) break;   // do not insist when the service is paused
+        }
+      }
+      fit();
+      // Then the picture and Wikipedia article of new sites (also one at a time; stop if Wikimedia is paused).
+      for (const it of items) {
+        if (!it.wiki_pending) continue;
+        try {
+          const d = await post(urlWiki, {xref: it.xref, fact_id: it.id});
+          it.wiki_pending = false;
+          if (d.wiki) { items.filter(o => o.address === it.address && o.place === it.place).forEach(o => { o.wiki = d.wiki; o.wiki_pending = false; draw(o); }); }
+        } catch (e) {
+          if (e.stop) break;
+          if (e.retry) { await sleep(4000); }
+        }
+      }
+    })();
+  }
+})();
+</script>
