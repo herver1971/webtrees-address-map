@@ -64,7 +64,7 @@ final class AddressMapModule extends AbstractModule implements ModuleCustomInter
     use ModuleConfigTrait;
     use ModuleListTrait;
 
-    public const string VERSION = '1.7.0';
+    public const string VERSION = '1.8.0';
 
     /** HTML-safe JSON for data embedded in <script>. */
     public const int JSON_FLAGS = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
@@ -1217,6 +1217,11 @@ final class AddressMapModule extends AbstractModule implements ModuleCustomInter
             if ($state['todo'] === []) {
                 $state['todo']  = $this->autoTodo();
                 $state['built'] = time();
+                // On a slow database the list alone may take the whole budget: half of it is left for lookups.
+                $deadline = max($deadline, microtime(true) + self::AUTO_BUDGET / 2);
+                if (function_exists('set_time_limit')) {
+                    @set_time_limit(self::AUTO_BUDGET + 60);
+                }
             }
             $state['stopped'] = '';
 

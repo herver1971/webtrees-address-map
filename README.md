@@ -31,6 +31,10 @@ baptism, a marriage, a burial, a residence…) on a map, located with **historic
   500 m for cemeteries, 150 m for hospitals, 80 m for churches and 10 m for houses. Streets, areas and towns are never
   used to group. Different names of the same site that are not located can be joined with a street alias. Each popup
   of the tab links to its site.
+- **Filters in the list:** buttons by type of site (church, cemetery, hospital, house) and by event (baptism,
+  burial, marriage…), each with the number of sites it would show; several can be combined. Administrators also get
+  *Only sites with an approximate position*, to find those still to correct by hand. The browser remembers the
+  choice.
 - **Pictures and Wikipedia** for churches, cemeteries and hospitals located exactly: the Wikidata item that
   OpenStreetMap names for the object found, or else an item near the point, of the same kind (by its name or
   description) and with a similar name, or very close; if there is none, a geotagged picture of Wikimedia Commons

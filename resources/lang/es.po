@@ -148,6 +148,27 @@ msgstr "Correo de contacto para los servicios de ubicación (optativo)"
 msgid "Nominatim asks heavy users for a way to contact them. It is sent with each lookup."
 msgstr "Nominatim pide a quienes hacen muchas búsquedas una forma de contactarlos. Se manda con cada búsqueda."
 
+msgid "Locate the addresses and look up the pictures automatically"
+msgstr "Ubicar las direcciones y buscar las fotos automáticamente"
+
+msgid "A few seconds at a time, in the background, while people visit the website: nobody has to press a button. Only the address and the place are sent to the services."
+msgstr "De a unos segundos, en segundo plano, mientras la gente visita el sitio: nadie tiene que apretar ningún botón. A los servicios solo se les manda la dirección y el lugar."
+
+msgid "Nothing left to do."
+msgstr "No queda nada por hacer."
+
+msgid "It will start with the next visit."
+msgstr "Empieza con la próxima visita."
+
+msgid "Last run: %s."
+msgstr "Última vez: %s."
+
+msgid "Located: %1$s; pictures looked up: %2$s."
+msgstr "Ubicadas: %1$s; fotos buscadas: %2$s."
+
+msgid "Paused for a while: a service did not answer or the hourly limit was reached."
+msgstr "En pausa por un rato: un servicio no respondió o se llegó al límite por hora."
+
 msgid "save"
 msgstr "guardar"
 
@@ -250,6 +271,9 @@ msgstr "Elemento de Wikidata (por ejemplo Q123), enlace a una foto de Wikimedia 
 msgid "Error: %s"
 msgstr "Error: %s"
 
+msgid "All"
+msgstr "Todos"
+
 msgid "Churches, cemeteries, hospitals and houses where events of this tree happened. Events are grouped when the address is the same (after the historical street names) or when they were located at the same point."
 msgstr "Iglesias, cementerios, hospitales y casas donde ocurrieron eventos de este árbol. Los eventos se agrupan cuando la dirección es la misma (después de aplicar los nombres históricos de las calles) o cuando se ubicaron en el mismo punto."
 
@@ -261,6 +285,15 @@ msgstr "Buscar"
 
 msgid "Also show sites with a single event"
 msgstr "Mostrar también los lugares con un solo evento"
+
+msgid "To correct one, drag its marker in the address map tab of one of its people, or in the control panel of the module."
+msgstr "Para corregir uno, arrastrá su marcador en la pestaña del mapa de direcciones de alguna de sus personas, o en el panel de control del módulo."
+
+msgid "Only sites with an approximate position"
+msgstr "Solo los sitios con posición aproximada"
+
+msgid "Type of site"
+msgstr "Tipo de sitio"
 
 msgid "Pale circles: approximate position."
 msgstr "Círculos claros: posición aproximada."
@@ -390,33 +423,12 @@ msgid_plural "Look up pictures of %s sites"
 msgstr[0] "Buscar fotos de %s lugar"
 msgstr[1] "Buscar fotos de %s lugares"
 
-msgid "%s event with this address"
-msgid_plural "%s events with this address"
-msgstr[0] "%s hecho con esta dirección"
-msgstr[1] "%s hechos con esta dirección"
-
-msgid "Locate the addresses and look up the pictures automatically"
-msgstr "Ubicar las direcciones y buscar las fotos automáticamente"
-
-msgid "A few seconds at a time, in the background, while people visit the website: nobody has to press a button. Only the address and the place are sent to the services."
-msgstr "De a unos segundos, en segundo plano, mientras la gente visita el sitio: nadie tiene que apretar ningún botón. A los servicios solo se les manda la dirección y el lugar."
-
 msgid "%s address or site still to do."
 msgid_plural "%s addresses or sites still to do."
 msgstr[0] "Falta %s dirección o sitio."
 msgstr[1] "Faltan %s direcciones o sitios."
 
-msgid "Nothing left to do."
-msgstr "No queda nada por hacer."
-
-msgid "It will start with the next visit."
-msgstr "Empieza con la próxima visita."
-
-msgid "Last run: %s."
-msgstr "Última vez: %s."
-
-msgid "Located: %1$s; pictures looked up: %2$s."
-msgstr "Ubicadas: %1$s; fotos buscadas: %2$s."
-
-msgid "Paused for a while: a service did not answer or the hourly limit was reached."
-msgstr "En pausa por un rato: un servicio no respondió o se llegó al límite por hora."
+msgid "%s event with this address"
+msgid_plural "%s events with this address"
+msgstr[0] "%s hecho con esta dirección"
+msgstr[1] "%s hechos con esta dirección"

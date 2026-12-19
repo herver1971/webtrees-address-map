@@ -43,6 +43,7 @@ $texts = [
     'wiki_admin'    => I18N::translate('Wikidata item (for example Q123), link to a picture of Wikimedia Commons, “none” or “auto”'),
     'save'          => I18N::translate('save'),
     'error'         => I18N::translate('Error: %s', '%s'),
+    'all'           => I18N::translate('All'),
 ];
 
 ?>
@@ -54,7 +55,10 @@ $texts = [
   .wt-address-sites-list .badge { font-weight: normal; }
   .wt-address-sites-wiki { max-width: 22rem; }
   .wt-address-sites-wiki img { max-width: 100%; height: auto; border-radius: .25rem; }
-  .wt-address-sites-legend span { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin: 0 .25rem 0 .75rem; vertical-align: middle; }
+  .wt-address-sites-filters .btn { --bs-btn-padding-y: .1rem; --bs-btn-padding-x: .45rem; --bs-btn-font-size: .8rem; margin: 0 .25rem .25rem 0; }
+  .wt-address-sites-filters .dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-inline-end: .25rem; vertical-align: -.05rem; }
+  .wt-address-sites-filters .label { display: inline-block; min-width: 6.5rem; color: var(--bs-secondary-color, #6c757d); }
+  .wt-address-sites-filters .n { opacity: .7; margin-inline-start: .2rem; }
 </style>
 
 <h2 class="wt-page-title"><?= e($title) ?></h2>
@@ -76,18 +80,25 @@ $texts = [
         <input class="form-check-input" type="checkbox" id="wt-address-sites-single">
         <label class="form-check-label small" for="wt-address-sites-single"><?= I18N::translate('Also show sites with a single event') ?></label>
       </div>
+      <?php if ($is_admin) : ?>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="wt-address-sites-approx">
+          <label class="form-check-label small" for="wt-address-sites-approx" title="<?= I18N::translate('To correct one, drag its marker in the address map tab of one of its people, or in the control panel of the module.') ?>"><?= I18N::translate('Only sites with an approximate position') ?></label>
+        </div>
+      <?php endif ?>
     </div>
+  </div>
+
+  <div class="wt-address-sites-filters small mb-1">
+    <div id="wt-address-sites-kinds" role="group" aria-label="<?= I18N::translate('Type of site') ?>"><span class="label"><?= I18N::translate('Type of site') ?></span></div>
+    <div id="wt-address-sites-events" role="group" aria-label="<?= I18N::translate('Event') ?>"><span class="label"><?= I18N::translate('Event') ?></span></div>
   </div>
 
   <div class="row gx-2">
     <div class="col-md-8">
       <div id="wt-address-sites-map" class="wt-map" dir="ltr"><?= view('icons/spinner') ?></div>
-      <div class="wt-address-sites-legend small mt-1">
-        <span style="background:#1565c0"></span><?= I18N::translate('Church') ?>
-        <span style="background:#424242"></span><?= I18N::translate('Cemetery') ?>
-        <span style="background:#c62828"></span><?= I18N::translate('Hospital') ?>
-        <span style="background:#2e7d32"></span><?= I18N::translate('House or other address') ?>
-        <em class="ms-3"><?= I18N::translate('Pale circles: approximate position.') ?></em>
+      <div class="wt-address-sites-legend small mt-1 text-muted">
+        <em><?= I18N::translate('Pale circles: approximate position.') ?></em>
       </div>
     </div>
     <div class="col-md-4">
@@ -136,14 +147,79 @@ $texts = [
   const detail  = document.querySelector('.wt-address-sites-detail');
   const search  = document.getElementById('wt-address-sites-q');
   const single  = document.getElementById('wt-address-sites-single');
+  const approx  = document.getElementById('wt-address-sites-approx');   // administrators only
+  const kindBox = document.getElementById('wt-address-sites-kinds');
+  const evBox   = document.getElementById('wt-address-sites-events');
   const markers = {};
   let current   = null;
 
-  function visible(s, n) {
-    const q = norm(search.value.trim());
-    // Sites with a single event are hidden unless asked for, or searched for.
-    if (q === '' && s.events.length < 2 && !single.checked && n !== current) return false;
+  // Filters by type of site and by event (none chosen: all), remembered by the browser.
+  const KINDS  = ['church', 'cemetery', 'hospital', 'house'];
+  const LABELS = [...new Set(sites.flatMap(s => s.events.map(e => e.label)))];
+  const STORE  = 'wt-address-sites-filters';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (x) { /* storage refused */ }
+  const pick = {
+    kind:  new Set((saved.kind || []).filter(k => KINDS.includes(k))),
+    event: new Set((saved.event || []).filter(l => LABELS.includes(l))),
+  };
+  single.checked = saved.single === true;
+  if (approx) approx.checked = saved.approx === true;
+
+  function store() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({kind: [...pick.kind], event: [...pick.event], single: single.checked, approx: approx ? approx.checked : false}));
+    } catch (x) { /* storage refused */ }
+  }
+
+  /** Does the site pass the filters? skip leaves one filter out, to count the choices of that filter. */
+  function visible(s, n, skip) {
+    const q  = norm(search.value.trim());
+    const ap = approx !== null && approx.checked;
+    if (skip !== 'kind' && pick.kind.size && !pick.kind.has(s.kind)) return false;
+    if (skip !== 'event' && pick.event.size && !s.events.some(e => pick.event.has(e.label))) return false;
+    if (ap && s.exact) return false;
+    // Sites with a single event are hidden unless asked for, or searched for (or looked for to be corrected).
+    if (q === '' && s.events.length < 2 && !single.checked && !ap && n !== current) return false;
     return q === '' || norm(s.name + ' ' + s.place + ' ' + s.spellings.join(' ')).includes(q);
+  }
+
+  /** The buttons of one filter: "All", then each choice with the number of sites it would show. */
+  function buttons(box, what, choices, text, color) {
+    box.querySelectorAll('button').forEach(b => b.remove());
+    const counts = Object.create(null);
+    sites.forEach((s, n) => {
+      if (!visible(s, n, what)) return;
+      const keys = what === 'kind' ? [s.kind] : [...new Set(s.events.map(e => e.label))];
+      keys.forEach(k => { counts[k] = (counts[k] || 0) + 1; });
+    });
+    const add = (key, html, on) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-outline-secondary' + (on ? ' active' : '');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.innerHTML = html;
+      b.disabled = key !== null && !on && !counts[key];
+      b.addEventListener('click', () => {
+        if (key === null) pick[what].clear();
+        else if (pick[what].has(key)) pick[what].delete(key);
+        else pick[what].add(key);
+        store();
+        render();
+      });
+      box.appendChild(b);
+    };
+    add(null, esc(T.all), pick[what].size === 0);
+    choices.forEach(k => add(k, (color ? '<span class="dot" style="background:' + color(k) + '"></span>' : '') + esc(text(k)) + '<span class="n">' + esc(counts[k] || 0) + '</span>', pick[what].has(k)));
+  }
+
+  function filters() {
+    buttons(kindBox, 'kind', KINDS, k => T['kind_' + k], k => COLOR[k]);
+    // The events most sites have come first.
+    const bySites = Object.create(null);
+    sites.forEach(s => new Set(s.events.map(e => e.label)).forEach(l => { bySites[l] = (bySites[l] || 0) + 1; }));
+    buttons(evBox, 'event', [...LABELS].sort((a, b) => (bySites[b] - bySites[a]) || a.localeCompare(b)), l => l, null);
+    evBox.hidden = LABELS.length < 2;
   }
 
   function fit() {
@@ -155,6 +231,7 @@ $texts = [
   }
 
   function render() {
+    filters();
     layer.clearLayers();
     list.textContent = '';
     let shown = 0;
@@ -215,7 +292,7 @@ $texts = [
     h += '<div class="table-responsive"><table class="table table-sm table-striped small"><thead><tr><th>' + esc(T.date) + '</th><th>' + esc(T.event)
       + '</th><th>' + esc(T.people) + '</th><th>' + esc(T.address) + '</th></tr></thead><tbody>';
     s.events.forEach(e => {
-      h += '<tr><td>' + esc(e.date) + '</td><td><a href="' + esc(e.url) + '">' + esc(e.label) + '</a></td><td>' + people(e)
+      h += '<tr' + (pick.event.has(e.label) ? ' class="table-warning"' : '') + '><td>' + esc(e.date) + '</td><td><a href="' + esc(e.url) + '">' + esc(e.label) + '</a></td><td>' + people(e)
         + '</td><td>' + esc(e.address) + (e.rest ? '<br><span class="text-muted">' + esc(e.rest) + '</span>' : '') + '</td></tr>';
     });
     h += '</tbody></table></div>';
@@ -272,7 +349,8 @@ $texts = [
   }
 
   search.addEventListener('input', render);
-  single.addEventListener('change', render);
+  single.addEventListener('change', () => { store(); render(); });
+  if (approx) approx.addEventListener('change', () => { store(); render(); fit(); });
 
   if (Number.isInteger(selected) && sites[selected]) current = selected;
   render();

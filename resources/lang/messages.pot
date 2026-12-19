@@ -147,6 +147,27 @@ msgstr ""
 msgid "Nominatim asks heavy users for a way to contact them. It is sent with each lookup."
 msgstr ""
 
+msgid "Locate the addresses and look up the pictures automatically"
+msgstr ""
+
+msgid "A few seconds at a time, in the background, while people visit the website: nobody has to press a button. Only the address and the place are sent to the services."
+msgstr ""
+
+msgid "Nothing left to do."
+msgstr ""
+
+msgid "It will start with the next visit."
+msgstr ""
+
+msgid "Last run: %s."
+msgstr ""
+
+msgid "Located: %1$s; pictures looked up: %2$s."
+msgstr ""
+
+msgid "Paused for a while: a service did not answer or the hourly limit was reached."
+msgstr ""
+
 msgid "save"
 msgstr ""
 
@@ -249,6 +270,9 @@ msgstr ""
 msgid "Error: %s"
 msgstr ""
 
+msgid "All"
+msgstr ""
+
 msgid "Churches, cemeteries, hospitals and houses where events of this tree happened. Events are grouped when the address is the same (after the historical street names) or when they were located at the same point."
 msgstr ""
 
@@ -259,6 +283,15 @@ msgid "Search"
 msgstr ""
 
 msgid "Also show sites with a single event"
+msgstr ""
+
+msgid "To correct one, drag its marker in the address map tab of one of its people, or in the control panel of the module."
+msgstr ""
+
+msgid "Only sites with an approximate position"
+msgstr ""
+
+msgid "Type of site"
 msgstr ""
 
 msgid "Pale circles: approximate position."
@@ -389,33 +422,12 @@ msgid_plural "Look up pictures of %s sites"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "%s event with this address"
-msgid_plural "%s events with this address"
+msgid "%s address or site still to do."
+msgid_plural "%s addresses or sites still to do."
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "Locate the addresses and look up the pictures automatically"
-msgstr ""
-
-msgid "Nothing left to do."
-msgstr ""
-
-msgid "It will start with the next visit."
-msgstr ""
-
-msgid "Last run: %s."
-msgstr ""
-
-msgid "Located: %1$s; pictures looked up: %2$s."
-msgstr ""
-
-msgid "Paused for a while: a service did not answer or the hourly limit was reached."
-msgstr ""
-
-msgid "A few seconds at a time, in the background, while people visit the website: nobody has to press a button. Only the address and the place are sent to the services."
-msgstr ""
-
-msgid "%s address or site still to do."
-msgid_plural "%s addresses or sites still to do."
+msgid "%s event with this address"
+msgid_plural "%s events with this address"
 msgstr[0] ""
 msgstr[1] ""

@@ -2,6 +2,16 @@
 
 All notable changes to this module. Versions follow [semantic versioning](https://semver.org).
 
+## [1.8.0] — 2026-12-19
+### Added
+- **Filters in the list of event sites:** by type of site and by event, as buttons that show how many sites each
+  would leave; they combine with the search and with each other, and the browser remembers them. Administrators can
+  also show only the sites with an approximate position, the ones still to correct by hand. The legend of colours
+  became the buttons of the types.
+### Fixed
+- On a slow database, the automatic run that rebuilt its list of work did no lookups: half of the time is now kept
+  for them.
+
 ## [1.7.0] — 2026-12-19
 ### Added
 - **Automatic lookups:** after installing (or updating), the module locates the addresses and looks up the pictures
